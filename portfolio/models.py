@@ -1,6 +1,7 @@
 from django.db import models
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
+from django.urls import reverse
 from django.utils.text import slugify
 
 from .validators import (
@@ -11,6 +12,17 @@ from .validators import (
     validate_icon_file_size,
     validate_image_file_size,
 )
+
+
+def _generate_unique_slug(model_cls, source_text: str, instance_pk=None, max_length: int = 220) -> str:
+    """Generate a unique slug for a model instance without colliding on existing rows."""
+    base_slug = slugify(source_text)[: max_length - 12] or 'item'
+    slug = base_slug
+    counter = 1
+    while model_cls.objects.filter(slug=slug).exclude(pk=instance_pk).exists():
+        slug = f'{base_slug}-{counter}'
+        counter += 1
+    return slug
 
 
 class Skill(models.Model):
@@ -38,8 +50,21 @@ class Skill(models.Model):
 
 
 class Project(models.Model):
+    class DomainCategory(models.TextChoices):
+        CV_EDGE = 'cv_edge', 'Computer Vision & Edge AI'
+        DATA_MLOPS = 'data_mlops', 'Data Engineering & MLOps'
+        GENAI_RAG = 'genai_rag', 'Generative AI & RAG'
+        ML_ANALYTICS = 'ml_analytics', 'ML & Predictive Analytics'
+        FULLSTACK_MOBILE = 'fullstack_mobile', 'Full-Stack & Mobile'
+
     title = models.CharField(max_length=200)
     slug = models.SlugField(max_length=220, unique=True, blank=True)
+    domain_category = models.CharField(
+        max_length=30,
+        choices=DomainCategory.choices,
+        default=DomainCategory.ML_ANALYTICS,
+        db_index=True,
+    )
     description = models.TextField()
     image = models.ImageField(
         upload_to='projects/',
@@ -48,7 +73,7 @@ class Project(models.Model):
     )
     github_link = models.URLField(blank=True, null=True)
     demo_link = models.URLField(blank=True, null=True)
-    created_at = models.DateField()
+    created_at = models.DateField(db_index=True)
     metrics = models.CharField(
         max_length=100,
         help_text='Contoh: "Accuracy 95%", "F1 0.89", dll.',
@@ -57,6 +82,7 @@ class Project(models.Model):
     )
     featured = models.BooleanField(
         default=False,
+        db_index=True,
         help_text='Tandai jika project ini ingin ditampilkan sebagai highlight.',
     )
     skills = models.ManyToManyField(Skill, related_name='projects', blank=True)
@@ -87,15 +113,12 @@ class Project(models.Model):
     def __str__(self):
         return self.title
 
+    def get_absolute_url(self):
+        return reverse('portfolio:project_detail', kwargs={'slug': self.slug})
+
     def save(self, *args, **kwargs):
         if not self.slug:
-            base_slug = slugify(self.title)
-            slug = base_slug
-            counter = 1
-            while Project.objects.filter(slug=slug).exclude(pk=self.pk).exists():
-                slug = f'{base_slug}-{counter}'
-                counter += 1
-            self.slug = slug
+            self.slug = _generate_unique_slug(Project, self.title, self.pk, max_length=220)
         super().save(*args, **kwargs)
 
 
@@ -213,6 +236,7 @@ class Achievement(models.Model):
     link = models.URLField(blank=True)
     is_featured = models.BooleanField(
         default=False,
+        db_index=True,
         help_text='Tampilkan sebagai highlight di halaman utama.',
     )
     ordering = models.PositiveIntegerField(default=0)
@@ -241,6 +265,7 @@ class Certificate(models.Model):
     ordering = models.PositiveIntegerField(default=0)
     is_featured = models.BooleanField(
         default=False,
+        db_index=True,
         help_text='Tampilkan di highlight sertifikat.',
     )
 
@@ -316,8 +341,8 @@ class Experience(models.Model):
         help_text='Ringkasan tech stack (misal: "Python, Docker, Kafka, YOLOv8")',
     )
     link = models.URLField(blank=True, help_text='Tautan proyek, dokumen pendukung, atau sertifikat terkait.')
-    is_featured = models.BooleanField(default=True, help_text='Tampilkan di sorotan utama portfolio.')
-    ordering = models.PositiveIntegerField(default=0)
+    is_featured = models.BooleanField(default=True, db_index=True, help_text='Tampilkan di sorotan utama portfolio.')
+    ordering = models.PositiveIntegerField(default=0, db_index=True)
 
     class Meta:
         ordering = ['ordering', '-start_date', 'title']
@@ -339,5 +364,36 @@ class Experience(models.Model):
         if self.technologies_summary:
             return [t.strip() for t in self.technologies_summary.split(',') if t.strip()]
         return [s.name for s in self.skills.all()]
+
+
+class Publication(models.Model):
+    title = models.CharField(max_length=300)
+    slug = models.SlugField(max_length=320, unique=True, blank=True)
+    authors = models.CharField(max_length=300, help_text='Daftar penulis dipisah koma.')
+    journal = models.CharField(max_length=200)
+    volume_issue = models.CharField(max_length=100, blank=True)
+    pages = models.CharField(max_length=50, blank=True)
+    published_date = models.DateField(db_index=True)
+    doi = models.CharField(max_length=120, blank=True, null=True, unique=True)
+    url = models.URLField(blank=True)
+    abstract = models.TextField(blank=True)
+    index_badge = models.CharField(
+        max_length=80,
+        blank=True,
+        help_text='Contoh: SINTA 3, IEEE, Scopus',
+    )
+    is_featured = models.BooleanField(default=True, db_index=True)
+    ordering = models.PositiveIntegerField(default=0, db_index=True)
+
+    class Meta:
+        ordering = ['ordering', '-published_date', 'title']
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = _generate_unique_slug(Publication, self.title, self.pk, max_length=320)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f'{self.title} ({self.journal})'
 
 

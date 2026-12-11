@@ -1,10 +1,10 @@
-import logging
-
 from django.contrib import messages
-from django.http import JsonResponse
+from django.http import HttpResponsePermanentRedirect, JsonResponse
 from django.middleware.csrf import get_token
+from django.shortcuts import get_object_or_404
 from django.urls import reverse_lazy
 from django.utils.decorators import method_decorator
+from django.views import View
 from django.views.decorators.cache import cache_control, never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET
@@ -13,10 +13,9 @@ from django_ratelimit.decorators import ratelimit
 
 from .forms import ContactForm
 from .models import Profile, Project
-from .selectors import get_portfolio_overview
+from .selectors import get_portfolio_overview, get_project_neighbors
+from .services.contact_service import submit_contact_message
 from .utils import get_client_ip, problem_detail_response
-
-logger = logging.getLogger(__name__)
 
 
 @require_GET
@@ -115,21 +114,7 @@ class ContactView(FormView):
         return context
 
     def form_valid(self, form):
-        from django.conf import settings
-        from django.core.mail import send_mail
-
-        obj = form.save()
-
-        try:
-            send_mail(
-                subject=f'Pesan baru dari {obj.name}',
-                message=obj.message,
-                from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'webmaster@localhost'),
-                recipient_list=[getattr(settings, 'CONTACT_NOTIFY_EMAIL', 'admin@localhost')],
-                fail_silently=False,
-            )
-        except Exception as exc:
-            logger.warning('Contact email notification failed for message_id=%s: %s', obj.pk, exc)
+        submit_contact_message(form)
 
         if self._is_ajax():
             return JsonResponse({
@@ -162,29 +147,25 @@ class ProjectDetailView(DetailView):
     model = Project
     template_name = 'project_detail.html'
     context_object_name = 'project'
+    slug_field = 'slug'
+    slug_url_kwarg = 'slug'
 
     def get_queryset(self):
         return Project.objects.prefetch_related('skills')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        profile = Profile.objects.first()
-        project = self.object
-
-        ordered_pks = list(Project.objects.order_by('-created_at').values_list('pk', flat=True))
-        try:
-            idx = ordered_pks.index(project.pk)
-        except ValueError:
-            idx = -1
-
-        prev_project = Project.objects.filter(pk=ordered_pks[idx - 1]).first() if idx > 0 else None
-        next_project = (
-            Project.objects.filter(pk=ordered_pks[idx + 1]).first()
-            if 0 <= idx < len(ordered_pks) - 1
-            else None
-        )
-        context['profile'] = profile
+        prev_project, next_project = get_project_neighbors(self.object)
+        context['profile'] = Profile.objects.first()
         context['active_page'] = 'projects'
         context['prev_project'] = prev_project
         context['next_project'] = next_project
         return context
+
+
+class ProjectLegacyRedirectView(View):
+    """301 redirect legacy /projects/<pk>/ URLs to canonical /projects/<slug>/."""
+
+    def get(self, request, pk: int):
+        project = get_object_or_404(Project, pk=pk)
+        return HttpResponsePermanentRedirect(project.get_absolute_url())

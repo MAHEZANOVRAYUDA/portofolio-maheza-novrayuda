@@ -53,8 +53,8 @@ class EdgeCachingAndCsrfDecouplingTest(TestCase):
         self.assertTrue(post_resp.json().get('success'))
 
     def test_query_count_budget_and_cache_invalidation(self):
-        # Cold cache should execute 8 queries (no redundant COUNT(*) or duplicate Project fetch)
-        with self.assertNumQueries(8):
+        # Cold cache should execute 9 queries (includes Publication query, no redundant COUNT(*))
+        with self.assertNumQueries(9):
             resp1 = self.client.get(reverse('portfolio:home'))
             self.assertEqual(resp1.status_code, 200)
 

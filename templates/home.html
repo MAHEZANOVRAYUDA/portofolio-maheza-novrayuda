@@ -668,7 +668,7 @@
                 <!-- Project Content -->
                 <div class="p-5 md:p-6">
                     <h3 class="text-base md:text-lg font-display font-bold text-slate-100 mb-2 group-hover:text-sky-300 transition-colors">
-                        <a href="{% url 'portfolio:project_detail' project.pk %}">
+                        <a href="{% url 'portfolio:project_detail' project.slug %}">
                             {{ project.title }}
                         </a>
                     </h3>
@@ -712,7 +712,7 @@
                     </a>
                     {% endif %}
 
-                    <a href="{% url 'portfolio:project_detail' project.pk %}"
+                    <a href="{% url 'portfolio:project_detail' project.slug %}"
                         class="text-sky-400 hover:text-sky-300 font-semibold inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform text-xs">
                         Detail &rarr;
                     </a>

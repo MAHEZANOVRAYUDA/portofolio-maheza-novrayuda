@@ -1,4 +1,5 @@
 from django.core.cache import cache
+from django.db.models import Q
 
 from .models import (
     Achievement,
@@ -7,6 +8,7 @@ from .models import (
     Experience,
     Profile,
     Project,
+    Publication,
     Skill,
 )
 
@@ -49,12 +51,16 @@ def get_portfolio_overview() -> dict:
     )
     featured_experiences = [e for e in experiences if e.is_featured]
 
+    publications = list(Publication.objects.all())
+    featured_publications = [pub for pub in publications if pub.is_featured]
+
     overview = {
         'profile': profile,
         'skills': skills,
         'skills_by_category': skills_by_category,
         'projects': projects,
         'featured_projects': featured_projects,
+        'domain_categories': Project.DomainCategory.choices,
         'achievements': achievements,
         'featured_achievements': featured_achievements,
         'certificates': certificates,
@@ -62,11 +68,52 @@ def get_portfolio_overview() -> dict:
         'educations': educations,
         'experiences': experiences,
         'featured_experiences': featured_experiences,
+        'publications': publications,
+        'featured_publications': featured_publications,
         'project_count': len(projects),
         'skill_count': len(skills),
         'achievement_count': len(achievements),
         'certificate_count': len(certificates),
         'experience_count': len(experiences),
+        'publication_count': len(publications),
     }
     cache.set(PORTFOLIO_OVERVIEW_CACHE_KEY, overview, PORTFOLIO_OVERVIEW_TTL_SECONDS)
     return overview
+
+
+def get_project_neighbors(project: Project) -> tuple[Project | None, Project | None]:
+    """Return previous and next projects relative to created_at ordering."""
+    ordered_ids = list(Project.objects.order_by('-created_at', '-id').values_list('pk', flat=True))
+    try:
+        idx = ordered_ids.index(project.pk)
+    except ValueError:
+        return None, None
+
+    prev_project = Project.objects.filter(pk=ordered_ids[idx - 1]).first() if idx > 0 else None
+    next_project = (
+        Project.objects.filter(pk=ordered_ids[idx + 1]).first()
+        if 0 <= idx < len(ordered_ids) - 1
+        else None
+    )
+    return prev_project, next_project
+
+
+def filter_projects_queryset(
+    *,
+    featured: bool | None = None,
+    category: str | None = None,
+    query: str | None = None,
+):
+    """Filter projects cleanly for API and selector consumers."""
+    qs = Project.objects.prefetch_related('skills').all()
+    if featured is not None:
+        qs = qs.filter(featured=featured)
+    if category:
+        qs = qs.filter(domain_category=category)
+    if query:
+        qs = qs.filter(
+            Q(title__icontains=query)
+            | Q(description__icontains=query)
+            | Q(metrics__icontains=query)
+        )
+    return qs

@@ -8,6 +8,7 @@ from .models import (
     Experience,
     Profile,
     Project,
+    Publication,
     Skill,
 )
 from .selectors import invalidate_portfolio_cache
@@ -16,6 +17,7 @@ _PORTFOLIO_MODELS = (
     Profile,
     Skill,
     Project,
+    Publication,
     Achievement,
     Certificate,
     Education,

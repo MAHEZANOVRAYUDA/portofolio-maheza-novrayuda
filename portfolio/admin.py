@@ -5,6 +5,7 @@ from .models import (
     Profile,
     Skill,
     Project,
+    Publication,
     ContactMessage,
     Achievement,
     Certificate,
@@ -126,9 +127,9 @@ class SkillAdmin(admin.ModelAdmin):
 
 @admin.register(Project)
 class ProjectAdmin(admin.ModelAdmin):
-    list_display = ('cover_preview', 'title', 'created_at', 'metrics', 'featured')
+    list_display = ('cover_preview', 'title', 'domain_category', 'created_at', 'metrics', 'featured')
     search_fields = ('title', 'description', 'metrics')
-    list_filter = ('created_at', 'skills', 'featured')
+    list_filter = ('domain_category', 'created_at', 'skills', 'featured')
     list_editable = ('featured',)
     prepopulated_fields = {'slug': ('title',)}
     filter_horizontal = ('skills',)
@@ -139,6 +140,16 @@ class ProjectAdmin(admin.ModelAdmin):
             return format_html('<img src="{}" style="width:48px; height:28px; border-radius:4px; object-fit:cover;" />', url)
         return "-"
     cover_preview.short_description = "Preview"
+
+
+@admin.register(Publication)
+class PublicationAdmin(admin.ModelAdmin):
+    list_display = ('title', 'journal', 'published_date', 'doi', 'index_badge', 'is_featured', 'ordering')
+    list_filter = ('journal', 'index_badge', 'is_featured')
+    search_fields = ('title', 'authors', 'journal', 'doi', 'abstract')
+    list_editable = ('is_featured', 'ordering')
+    prepopulated_fields = {'slug': ('title',)}
+    ordering = ('ordering', '-published_date')
 
 
 @admin.register(ContactMessage)

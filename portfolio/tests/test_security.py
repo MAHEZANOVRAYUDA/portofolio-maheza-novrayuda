@@ -33,7 +33,7 @@ class SecurityHeadersAndLinksTest(TestCase):
         self.assertIn("camera=()", response.headers.get('Permissions-Policy', ''))
 
     def test_project_detail_external_links_have_noopener_noreferrer(self):
-        response = self.client.get(reverse('portfolio:project_detail', args=[self.project.pk]))
+        response = self.client.get(reverse('portfolio:project_detail', args=[self.project.slug]))
         self.assertEqual(response.status_code, 200)
         html = response.content.decode('utf-8')
         self.assertIn('href="https://example.streamlit.app" target="_blank" rel="noopener noreferrer"', html)
