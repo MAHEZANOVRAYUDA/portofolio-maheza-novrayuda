@@ -7,9 +7,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{% block title %}{{ profile.name|default:'Maheza Novrayuda' }} — AI & Data Engineer{% endblock %}</title>
     <meta name="description"
-        content="{% block meta_description %}Portofolio profesional Maheza Novrayuda, Research Assistant di LPPM UPI YPTK Padang berfokus pada Data Engineering, Machine Learning, Computer Vision, dan arsitektur AI Terapan.{% endblock %}">
+        content="{% block meta_description %}Portofolio Maheza Novrayuda — AI & Data Engineer serta Research Assistant di LPPM UPI YPTK Padang. Membangun arsitektur Medallion Lakehouse, Hybrid RAG anti-halusinasi, Edge AI, dan Computer Vision siap produksi.{% endblock %}">
     <meta name="author" content="{{ profile.name|default:'Maheza Novrayuda' }}">
-    <meta name="keywords" content="Maheza Novrayuda, Maheza, AI Engineer, Data Engineer, Research Assistant, LPPM UPI YPTK Padang, Machine Learning, Computer Vision, IoT, Python, Portfolio">
+    <meta name="keywords" content="Maheza Novrayuda, Maheza, AI Engineer, Data Engineer, Research Assistant, LPPM UPI YPTK Padang, Machine Learning, Computer Vision, Edge AI, Hybrid RAG, Portfolio">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
     <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
     
@@ -27,14 +27,14 @@
 
     <!-- Open Graph & Twitter -->
     <meta property="og:title" content="{% block og_title %}{{ profile.name|default:'Maheza Novrayuda' }} — AI & Data Engineer Portfolio{% endblock %}">
-    <meta property="og:description" content="{% block og_description %}Portofolio profesional Maheza Novrayuda, Research Assistant LPPM UPI YPTK Padang. Eksplorasi project machine learning, data engineering, dan arsitektur AI.{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}AI & Data Engineer dan Research Assistant. Merancang Medallion Lakehouse, Hybrid RAG anti-halusinasi, Edge AI mitigasi bencana, dan model Computer Vision siap produksi.{% endblock %}">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Maheza Novrayuda Portfolio">
     <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
     <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'android-chrome-512x512.png' %}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ profile.name|default:'Maheza Novrayuda' }} — AI & Data Engineer Portfolio">
-    <meta name="twitter:description" content="Portofolio resmi Maheza Novrayuda. Research Assistant di LPPM UPI YPTK Padang.">
+    <meta name="twitter:description" content="Portofolio resmi Maheza Novrayuda — AI & Data Engineer dan Research Assistant di LPPM UPI YPTK Padang.">
     <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'android-chrome-512x512.png' %}">
 
     <!-- Google Fonts -->

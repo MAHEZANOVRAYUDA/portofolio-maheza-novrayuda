@@ -17,6 +17,7 @@ class CraftsmanUIAndAccessibilityTest(TestCase):
         self.assertIn('10.35134/komtekinfo.v10i4.720', html)
         self.assertIn('10.35134/komtekinfo.v11i3.721', html)
         self.assertIn('"@type": "ScholarlyArticle"', html)
+        self.assertNotIn('SINTA', html.upper())
 
     def test_domain_filter_tabs_have_aria_tab_semantics_and_empty_state(self):
         resp = self.client.get(reverse('portfolio:home'))

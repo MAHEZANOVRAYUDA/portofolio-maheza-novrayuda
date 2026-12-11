@@ -11,16 +11,63 @@ from portfolio.models import (
 )
 
 
-def _ensure_skills(skill_specs: list[tuple[str, str]]) -> dict[str, Skill]:
-    """Ensure skills exist using case-insensitive lookup to prevent duplicates."""
-    existing_by_lower: dict[str, Skill] = {
-        s.name.lower(): s for s in Skill.objects.all()
+def _ensure_and_deduplicate_skills(skill_specs: list[tuple[str, str]]) -> dict[str, Skill]:
+    """Ensure canonical skills exist, merge case-duplicate skills, and preserve uploaded icons."""
+    # Canonical casing map for messy legacy entries
+    canonical_renames = {
+        'mysql': 'MySQL',
+        'numpy': 'NumPy',
+        'pandas': 'Pandas',
+        'tensorflow': 'TensorFlow',
+        'pytorch': 'PyTorch',
+        'hugging face': 'Hugging Face',
+        'jupyter notebook': 'Jupyter Notebook',
+        'ml flow': 'MLflow',
+        'mlflow': 'MLflow',
+        'javascript': 'JavaScript',
+        'php': 'PHP',
+        'cursor': 'Cursor',
     }
+
+    # First pass: merge duplicates sharing the same lowercased name or canonical alias
+    all_skills = list(Skill.objects.all().order_by('id'))
+    grouped: dict[str, list[Skill]] = {}
+    for skill in all_skills:
+        canonical_name = canonical_renames.get(skill.name.strip().lower(), skill.name.strip())
+        grouped.setdefault(canonical_name.lower(), []).append(skill)
+
+    spec_categories = {name.lower(): cat for name, cat in skill_specs}
+
+    for key, group in grouped.items():
+        canonical_name = canonical_renames.get(key, group[0].name.strip())
+        # Prefer the skill that already has an icon uploaded
+        primary = next((s for s in group if bool(s.icon)), group[0])
+        target_category = spec_categories.get(key, primary.category)
+
+        changed = False
+        if primary.name != canonical_name:
+            primary.name = canonical_name
+            changed = True
+        if primary.category != target_category:
+            primary.category = target_category
+            changed = True
+        if changed:
+            primary.save()
+
+        for dup in group:
+            if dup.pk == primary.pk:
+                continue
+            for proj in dup.projects.all():
+                proj.skills.add(primary)
+            for exp in dup.experiences.all():
+                exp.skills.add(primary)
+            dup.delete()
+
+    existing_by_lower: dict[str, Skill] = {s.name.lower(): s for s in Skill.objects.all()}
     for name, category in skill_specs:
         key = name.lower()
         if key not in existing_by_lower:
-            skill = Skill.objects.create(name=name, category=category)
-            existing_by_lower[key] = skill
+            existing_by_lower[key] = Skill.objects.create(name=name, category=category)
     return existing_by_lower
 
 
@@ -46,30 +93,31 @@ def sync_portfolio_data() -> dict[str, int]:
     # 1. Profile (preserve existing avatar, resume_link, phone, instagram_url)
     profile = Profile.objects.first() or Profile()
     profile.name = 'Maheza Novrayuda'
-    profile.hero_title = 'AI Research Assistant | Data Scientist | Data Engineer'
+    profile.hero_title = 'AI & Data Engineer · Research Assistant'
     profile.location = 'Padang, Sumatera Barat, Indonesia'
     profile.github_url = 'https://github.com/MAHEZANOVRAYUDA'
     profile.linkedin_url = 'https://www.linkedin.com/in/mahezanovrayuda'
     if not profile.email:
         profile.email = 'mahezanovrayuda@gmail.com'
     profile.bio = (
-        'Research Assistant di LPPM Universitas Putra Indonesia YPTK Padang dan penulis terpublikasi '
-        'di Jurnal KomtekInfo (SINTA 3). Berfokus pada Computer Vision, Edge AI, Data Engineering '
-        '(Medallion Lakehouse), Hybrid RAG, dan arsitektur ML siap produksi.'
+        'AI & Data Engineer sekaligus Research Assistant di LPPM UPI YPTK Padang yang membangun sistem cerdas '
+        'end-to-end—mulai dari arsitektur Medallion Lakehouse, pemodelan prediktif skala ratusan ribu data, '
+        'dan Hybrid RAG anti-halusinasi, hingga Edge AI & Computer Vision untuk pemantauan lalu lintas serta '
+        'mitigasi bencana. Berpengalaman dalam pengamanan infrastruktur data center pemerintah, proyek industri '
+        'bermetrik tinggi, dan publikasi riset ilmiah peer-reviewed.'
     )
     profile.about_long = (
-        'Saya adalah praktisi rekayasa perangkat lunak, Data Engineering, dan Applied AI yang berbasis di Padang, '
-        'Sumatera Barat. Saat ini saya aktif sebagai Research Assistant di Lembaga Penelitian dan Pengabdian '
-        'Masyarakat (LPPM) Universitas Putra Indonesia YPTK Padang, dengan fokus pada Software Engineering, '
-        'Computer Vision (YOLOv8, Edge AI, Grad-CAM explainability), serta integrasi sensor IoT.\n\n'
-        'Pada ranah publikasi ilmiah, saya telah menerbitkan dua artikel riset di Jurnal KomtekInfo (SINTA 3) '
-        'mengenai optimasi deteksi objek mikro UAV (YOLOv8s + P2 + CBAM + Wise-IoU v3) dan evaluasi ketahanan '
-        'klasifikasi lubang jalan di bawah degradasi fotometrik.\n\n'
-        'Di sektor industri dan pemerintahan, saya menyelesaikan magang Data Center di Diskominfo Padang '
-        '(analisis forensik 450.000+ log SSH, 213.000+ traffic Nginx, dan audit keamanan 75 kontrol), '
-        'mengembangkan Credit Risk Scoring Engine 466k+ record bersama ID/X Partners x Rakamin Academy '
-        '(Akurasi 97.86%, AUC 97.35%), serta aktif dalam program akselerasi talenta AI nasional di Digistar Club '
-        'dan Indigo Telkom.'
+        'Saya membangun sistem kecerdasan buatan dan rekayasa data yang dirancang untuk bekerja andal di dunia nyata—'
+        'bukan sekadar eksperimen di notebook. Sebagai Research Assistant di LPPM Universitas Putra Indonesia YPTK '
+        'Padang, saya memimpin pengembangan sistem terapan di bidang Computer Vision, Edge AI (integrasi drone dan '
+        'perangkat keras Raspberry Pi 5 + Hailo NPU), serta Explainable AI untuk keandalan model visual.\n\n'
+        'Di luar riset kampus, saya memiliki rekam jejak langsung di lingkungan operasional dan industri: melakukan '
+        'audit forensik terhadap 450.000+ log SSH dan 213.000+ traffic Nginx di Data Center Diskominfo Padang, '
+        'membangun Credit Risk Scoring Engine pada 466.285 data pinjaman bersama ID/X Partners x Rakamin Academy '
+        'dengan akurasi 97,86% dan AUC 97,35%, serta berkontribusi dalam program akselerasi talenta AI nasional '
+        'Digistar Club dan Indigo Telkom.\n\n'
+        'Setiap sistem yang saya rancang berpegang pada tiga standar utama: data pipeline yang bersih dan teruji, '
+        'evaluasi berbasis metrik empiris yang dapat diaudit, serta arsitektur modular yang siap di-deploy ke produksi.'
     )
     profile.save()
 
@@ -84,18 +132,18 @@ def sync_portfolio_data() -> dict[str, int]:
             'end_date': date(2027, 8, 31),
             'description': (
                 'Fokus studi pada Rekayasa Perangkat Lunak, Kecerdasan Buatan (AI/ML), '
-                'Computer Vision, dan Rekayasa Data.'
+                'Computer Vision, dan Arsitektur Rekayasa Data.'
             ),
             'ordering': 1,
         },
     )
 
-    # 3. Skills
+    # 3. Skills (deduplicated & canonicalized)
     skill_specs = [
         ('Python', Skill.Category.LANGUAGES),
         ('SQL', Skill.Category.LANGUAGES),
-        ('Javascript', Skill.Category.LANGUAGES),
-        ('php', Skill.Category.LANGUAGES),
+        ('JavaScript', Skill.Category.LANGUAGES),
+        ('PHP', Skill.Category.LANGUAGES),
         ('Django', Skill.Category.FRAMEWORKS),
         ('FastAPI', Skill.Category.FRAMEWORKS),
         ('Flask', Skill.Category.FRAMEWORKS),
@@ -116,9 +164,11 @@ def sync_portfolio_data() -> dict[str, int]:
         ('RAG Pipelines', Skill.Category.ML_AI),
         ('LLM Integration', Skill.Category.ML_AI),
         ('NLP', Skill.Category.ML_AI),
+        ('MLflow', Skill.Category.ML_AI),
+        ('Hugging Face', Skill.Category.ML_AI),
         ('Matplotlib', Skill.Category.ML_AI),
         ('Seaborn', Skill.Category.ML_AI),
-        ('Jupyter notebook', Skill.Category.ML_AI),
+        ('Jupyter Notebook', Skill.Category.ML_AI),
         ('DuckDB', Skill.Category.CLOUD_DEVOPS),
         ('PostgreSQL', Skill.Category.CLOUD_DEVOPS),
         ('MySQL', Skill.Category.CLOUD_DEVOPS),
@@ -127,9 +177,9 @@ def sync_portfolio_data() -> dict[str, int]:
         ('Vercel', Skill.Category.CLOUD_DEVOPS),
         ('VS Code', Skill.Category.CLOUD_DEVOPS),
     ]
-    skill_map = _ensure_skills(skill_specs)
+    skill_map = _ensure_and_deduplicate_skills(skill_specs)
 
-    # 4. Experiences (8 verified entries)
+    # 4. Experiences (8 verified entries, clean executive highlights)
     experiences_data = [
         {
             'title': 'Research Assistant',
@@ -140,11 +190,14 @@ def sync_portfolio_data() -> dict[str, int]:
             'start_date': date(2026, 6, 1),
             'end_date': None,
             'is_current': True,
-            'description': 'Bertanggung jawab dalam riset terapan dan implementasi sistem cerdas di LPPM UPI YPTK Padang.',
+            'description': (
+                'Memimpin riset terapan dan rekayasa sistem cerdas lintas disiplin Computer Vision, '
+                'Edge AI, dan integrasi perangkat IoT di lingkungan LPPM UPI YPTK Padang.'
+            ),
             'highlights': (
-                'Melaksanakan rekayasa perangkat lunak dan arsitektur sistem berbasis AI/ML, Computer Vision, dan IoT.\n'
-                'Menulis dan mempublikasikan 2 artikel ilmiah peer-reviewed di Jurnal KomtekInfo (SINTA 3) terkait deteksi objek mikro UAV (YOLOv8s-P2-CBAM-WIoU) dan keandalan peta saliensi Grad-CAM.\n'
-                'Merancang sistem mitigasi bencana berbasis Edge AI (Raspberry Pi 5 + Hailo NPU) dan Web-GIS offline-first.'
+                'Merancang dan mengevaluasi arsitektur Computer Vision serta sistem Software Engineering berbasis AI/ML siap implementasi.\n'
+                'Mempublikasikan 2 artikel riset peer-reviewed di Jurnal KomtekInfo mengenai optimasi deteksi objek mikro UAV (YOLOv8s-P2-CBAM-WIoU v3) dan uji keandalan peta saliensi Grad-CAM.\n'
+                'Mengembangkan prototipe sistem pemetaan cepat mitigasi bencana berbasis Edge AI (Raspberry Pi 5 + Hailo NPU) dan Web-GIS offline-first.'
             ),
             'technologies_summary': 'Software Engineering, Computer Vision, YOLOv8, PyTorch, Edge AI, Python',
             'link': 'https://www.linkedin.com/in/mahezanovrayuda',
@@ -163,8 +216,8 @@ def sync_portfolio_data() -> dict[str, int]:
             'description': 'Menjalankan operasi keamanan data center dan penguatan infrastruktur digital layanan publik pemerintah kota.',
             'highlights': (
                 'Melakukan analisis forensik pada 450.000+ log autentikasi SSH untuk memetakan serangan brute-force dan botnet dari 872+ threat actor unik.\n'
-                'Menganalisis 213.000+ web request Nginx untuk mengidentifikasi vulnerability scanning, SQLi probing, dan credential harvesting.\n'
-                'Merumuskan mitigasi terapan (Fail2Ban, SSH key-based auth, IP whitelisting) dan audit keamanan 75 kontrol pada aplikasi web.'
+                'Menganalisis 213.000+ web request Nginx guna mendeteksi vulnerability scanning, SQLi probing, dan credential harvesting.\n'
+                'Merumuskan mitigasi terapan (Fail2Ban, SSH key-based auth, IP whitelisting) dan menuntaskan audit keamanan 75 kontrol pada aplikasi web.'
             ),
             'technologies_summary': 'Linux, Nginx, SSH Hardening, Fail2Ban, Log Forensics, Cyber Security',
             'link': 'https://www.linkedin.com/in/mahezanovrayuda',
@@ -180,11 +233,11 @@ def sync_portfolio_data() -> dict[str, int]:
             'start_date': date(2026, 2, 1),
             'end_date': date(2026, 3, 31),
             'is_current': False,
-            'description': 'Mengembangkan Credit Scoring Engine berbasis Machine Learning untuk meminimalkan potensi gagal bayar perusahaan multifinance.',
+            'description': 'Mengembangkan Credit Scoring Engine berbasis Machine Learning untuk menekan potensi gagal bayar debitur di perusahaan pembiayaan.',
             'highlights': (
-                'Membersihkan dataset 466.285 riwayat pinjaman (75 fitur), menangani missing value >40% dan ketidakseimbangan kelas.\n'
-                'Mengevaluasi Logistic Regression, Random Forest, dan Gradient Boosting dengan capaian Akurasi 97.86% dan AUC 97.35%.\n'
-                'Men-deploy aplikasi simulasi penilaian risiko kredit interaktif berbasis Streamlit beserta Early Warning System.'
+                'Membersihkan dan mengolah dataset 466.285 riwayat pinjaman (75 fitur), menangani missing value >40% serta ketidakseimbangan kelas.\n'
+                'Membandingkan Logistic Regression, Random Forest, dan Gradient Boosting dengan capaian terbaik Akurasi 97,86% dan AUC 97,35%.\n'
+                'Men-deploy aplikasi simulasi penilaian risiko kredit interaktif berbasis Streamlit lengkap dengan kerangka Early Warning System.'
             ),
             'technologies_summary': 'Python, Scikit-Learn, XGBoost, Gradient Boosting, Streamlit, WoE / IV',
             'link': 'https://github.com/MAHEZANOVRAYUDA/credit-risk-analysis',
@@ -200,10 +253,10 @@ def sync_portfolio_data() -> dict[str, int]:
             'start_date': date(2026, 5, 1),
             'end_date': None,
             'is_current': True,
-            'description': 'Komunitas akselerasi talenta digital nasional Telkom Indonesia pada pilar AI Ecosystem & Infrastructure.',
+            'description': 'Bagian dari ekosistem talenta digital nasional Telkom Indonesia pada pilar AI Ecosystem & Infrastructure.',
             'highlights': (
-                'Aktif dalam program DigiConnect, DigiCourse, dan DigiLearn untuk pendalaman arsitektur AI dan cloud-native infrastructure.\n'
-                'Berkolaborasi dengan mentor industri pada perancangan arsitektur pipeline AI/ML siap produksi.'
+                'Aktif dalam kurikulum DigiConnect, DigiCourse, dan DigiLearn untuk memperdalam arsitektur AI dan infrastruktur cloud-native.\n'
+                'Berkolaborasi dengan praktisi industri merancang arsitektur pipeline AI/ML yang skalabel dan siap produksi.'
             ),
             'technologies_summary': 'Cloud-Native, AI/ML Pipeline Architecture, Cloud Computing, Python',
             'link': 'https://www.linkedin.com/in/mahezanovrayuda',
@@ -219,10 +272,10 @@ def sync_portfolio_data() -> dict[str, int]:
             'start_date': date(2025, 11, 1),
             'end_date': date(2025, 11, 30),
             'is_current': False,
-            'description': 'Program akselerasi talenta AI nasional Indigo Telkom berfokus pada Generative AI dan infrastruktur komputasi skala besar.',
+            'description': 'Program akselerasi talenta AI nasional Indigo Telkom dengan fokus pada Generative AI dan infrastruktur komputasi skala enterprise.',
             'highlights': (
                 'Menyelesaikan spesialisasi Alibaba Cloud untuk Generative AI, Model Studio Fundamentals, dan Alibaba Cloud Native for AI (PAI).\n'
-                'Mempelajari GPU-accelerated computing dan implementasi bertanggung jawab solusi AI enterprise.'
+                'Mendalami GPU-accelerated computing serta prinsip tata kelola AI yang aman dan bertanggung jawab.'
             ),
             'technologies_summary': 'Generative AI, Alibaba Cloud PAI, Model Studio, GPU Computing, AI Ethics',
             'link': 'https://www.linkedin.com/in/mahezanovrayuda',
@@ -240,8 +293,8 @@ def sync_portfolio_data() -> dict[str, int]:
             'is_current': True,
             'description': 'Dewan Pengawas Organisasi (Jul 2026 – Sekarang) dan sebelumnya anggota Divisi Pemrograman Backend (Apr 2024 – Jun 2026).',
             'highlights': (
-                'Menjalankan supervisi tata kelola organisasi serta kepatuhan program kerja di UKM IT Cybernetix.\n'
-                'Berkontribusi dalam pengembangan backend, pembinaan pemrograman anggota baru, dan kegiatan teknis IT kampus.'
+                'Menjalankan fungsi supervisi tata kelola organisasi serta kepatuhan program kerja di UKM IT Cybernetix.\n'
+                'Berkontribusi dalam pengembangan sistem backend, pembinaan rekayasa perangkat lunak anggota baru, dan eksekusi teknis program IT kampus.'
             ),
             'technologies_summary': 'Backend Engineering, Python, Leadership, System Design',
             'link': 'https://www.linkedin.com/in/mahezanovrayuda',
@@ -257,10 +310,10 @@ def sync_portfolio_data() -> dict[str, int]:
             'start_date': date(2026, 6, 1),
             'end_date': date(2026, 7, 31),
             'is_current': False,
-            'description': 'Pelatihan intensif Data Engineering berfokus pada pembangunan pipeline streaming & batch skala industri.',
+            'description': 'Pelatihan intensif Data Engineering yang berfokus pada perancangan pipeline streaming & batch skala industri.',
             'highlights': (
-                'Praktik orkestrasi data, ingestion real-time dengan Apache Kafka, dan containerization berbasis Docker.\n'
-                'Menyelesaikan proyek akhir arsitektur pipeline data dan integrasi data warehouse.'
+                'Membangun alur orkestrasi data, ingestion real-time dengan Apache Kafka, dan containerization layanan berbasis Docker.\n'
+                'Menuntaskan proyek akhir arsitektur pipeline data dan pemodelan data warehouse.'
             ),
             'technologies_summary': 'Docker, Apache Kafka, ETL Pipelines, SQL, Data Warehouse',
             'link': 'https://www.linkedin.com/in/mahezanovrayuda',
@@ -276,10 +329,10 @@ def sync_portfolio_data() -> dict[str, int]:
             'start_date': date(2024, 9, 1),
             'end_date': date(2024, 12, 31),
             'is_current': False,
-            'description': 'Program pelatihan intensif kurikulum Data Science dan Machine Learning bersertifikasi industri.',
+            'description': 'Program pelatihan intensif Data Science dan Machine Learning bersertifikasi kompetensi industri.',
             'highlights': (
-                'Menguasai siklus penuh data science: akuisisi data, EDA, feature engineering, pemodelan prediktif, dan evaluasi metrik.\n'
-                'Membangun proyek analisis data dan model klasifikasi menggunakan Python, Pandas, dan Scikit-Learn.'
+                'Menguasai siklus penuh data science: akuisisi data, analisis eksploratif (EDA), feature engineering, pemodelan prediktif, dan validasi metrik.\n'
+                'Membangun beragam proyek analitik dan model klasifikasi menggunakan Python, Pandas, dan Scikit-Learn.'
             ),
             'technologies_summary': 'Python, Data Science, Machine Learning, Pandas, Scikit-Learn',
             'link': 'https://www.linkedin.com/in/mahezanovrayuda',
@@ -294,7 +347,7 @@ def sync_portfolio_data() -> dict[str, int]:
             defaults=item,
         )
 
-    # 5. Verified Peer-Reviewed Publications (Jurnal KomtekInfo + Crossref DOI)
+    # 5. Verified Peer-Reviewed Publications (Jurnal KomtekInfo + Crossref DOI, zero SINTA mention)
     publications_data = [
         {
             'title': 'Analisis Trade-Off Presisi Recall Modifikasi YOLOv8s Lapisan P2, CBAM, Wise-IoU v3 Deteksi Objek Mikro UAV',
@@ -307,11 +360,11 @@ def sync_portfolio_data() -> dict[str, int]:
             'doi': '10.35134/komtekinfo.v10i4.720',
             'url': 'https://doi.org/10.35134/komtekinfo.v10i4.720',
             'abstract': (
-                'Mengevaluasi trade-off presisi–recall pada arsitektur YOLOv8s yang dimodifikasi dengan '
-                'lapisan deteksi resolusi tinggi P2 (stride 4), modul atensi CBAM, dan fungsi kerugian '
-                'Wise-IoU v3 untuk deteksi objek mikro pada citra udara UAV (VisDrone2019-DET).'
+                'Mengukur secara empiris trade-off presisi dan recall pada arsitektur YOLOv8s yang dimodifikasi '
+                'dengan lapisan deteksi resolusi tinggi P2 (stride 4), modul atensi CBAM, serta fungsi kerugian '
+                'Wise-IoU v3 untuk meningkatkan ketajaman deteksi objek mikro pada citra udara UAV.'
             ),
-            'index_badge': 'SINTA 3 · Jurnal KomtekInfo',
+            'index_badge': 'Peer-Reviewed · Jurnal KomtekInfo',
             'is_featured': True,
             'ordering': 1,
         },
@@ -326,11 +379,11 @@ def sync_portfolio_data() -> dict[str, int]:
             'doi': '10.35134/komtekinfo.v11i3.721',
             'url': 'https://doi.org/10.35134/komtekinfo.v11i3.721',
             'abstract': (
-                'Menyelidiki keandalan peta saliensi Grad-CAM melalui uji pengacakan parameter model '
-                '(Spearman randomization check) serta menganalisis perilaku galat lintas stratum luminansi '
-                'pada klasifikasi kerusakan lubang jalan berbasis CNN ringan.'
+                'Menyelidiki validitas dan keandalan visualisasi peta saliensi Grad-CAM melalui uji pengacakan '
+                'parameter model (Spearman randomization check) serta memetakan perilaku galat lintas kondisi '
+                'pencahayaan pada klasifikasi kerusakan jalan berbasis CNN ringan.'
             ),
-            'index_badge': 'SINTA 3 · Jurnal KomtekInfo',
+            'index_badge': 'Peer-Reviewed · Jurnal KomtekInfo',
             'is_featured': True,
             'ordering': 2,
         },
@@ -341,324 +394,335 @@ def sync_portfolio_data() -> dict[str, int]:
             defaults=pub_item,
         )
 
-    # 6. Achievements (remove AI-slop astronomi)
+    # 6. Achievements (impact-focused, zero SINTA mention)
     Achievement.objects.filter(title__icontains='astronomi').delete()
+    Achievement.objects.filter(title__icontains='15+ Repositori').delete()
+    Achievement.objects.filter(title='Data Scientist Virtual Internship').delete()
+    Achievement.objects.filter(title='Data Center Infrastructure & Forensic Security Audit').delete()
+    Achievement.objects.filter(title='2 Publikasi Ilmiah Peer-Reviewed (Jurnal KomtekInfo)').delete()
+    Achievement.objects.filter(title='21+ Repositori Proyek AI, Riset & Data di GitHub').delete()
+
     achievements_data = [
         {
-            'title': '2 Publikasi Ilmiah Peer-Reviewed (Jurnal KomtekInfo)',
+            'title': '2 Publikasi Riset Computer Vision Peer-Reviewed',
             'organization': 'Jurnal KomtekInfo · LPPM UPI YPTK Padang',
             'kind': Achievement.Kind.PROJECT,
             'date': date(2026, 11, 9),
-            'highlight': 'SINTA 3 · 2 DOI Terindeks Crossref',
+            'highlight': '2 Artikel Terbit · Terindeks Crossref DOI',
             'description': (
-                'Menerbitkan 2 artikel penelitian Computer Vision di Jurnal KomtekInfo mengenai modifikasi '
-                'YOLOv8s-P2-CBAM-WIoU v3 untuk objek mikro UAV (10.35134/komtekinfo.v10i4.720) dan evaluasi '
-                'keandalan Grad-CAM lintas luminansi (10.35134/komtekinfo.v11i3.721).'
+                'Menulis dan menerbitkan dua penelitian terapan di Jurnal KomtekInfo terkait optimasi deteksi '
+                'objek mikro citra UAV (YOLOv8s-P2-CBAM-WIoU v3) dan evaluasi keandalan Explainable AI Grad-CAM '
+                'di bawah variasi pencahayaan.'
             ),
             'link': 'https://doi.org/10.35134/komtekinfo.v10i4.720',
             'is_featured': True,
             'ordering': 1,
         },
         {
-            'title': 'Data Center Infrastructure & Forensic Security Audit',
+            'title': 'Audit Forensik & Penguatan Keamanan Data Center Pemerintah',
             'organization': 'Dinas Komunikasi dan Informatika (Diskominfo Padang)',
             'kind': Achievement.Kind.PROJECT,
             'date': date(2026, 6, 25),
-            'highlight': '450k+ Log Forensics & 75 Controls Audit',
+            'highlight': '450k+ Log Forensik & Audit 75 Kontrol',
             'description': (
-                'Analisis forensik 450k+ log SSH dan 213k+ traffic Nginx, memetakan serangan botnet dari '
-                '872+ threat actor, serta audit keamanan penuh 75 kontrol aplikasi web.'
+                'Memetakan serangan botnet dari 872+ threat actor melalui analisis forensik 450.000+ log SSH '
+                'dan 213.000+ traffic Nginx, sekaligus menuntaskan audit keamanan 75 kontrol pada sistem web.'
             ),
             'link': 'https://www.linkedin.com/in/mahezanovrayuda',
             'is_featured': True,
             'ordering': 2,
         },
         {
-            'title': 'Data Scientist Virtual Internship',
+            'title': 'Pemodelan Credit Risk Scoring Skala 466k+ Catatan Pinjaman',
             'organization': 'ID/X Partners x Rakamin Academy',
             'kind': Achievement.Kind.PROJECT,
             'date': date(2026, 3, 31),
-            'highlight': 'Akurasi 97.86% · AUC-ROC 97.35%',
+            'highlight': 'Akurasi 97,86% · AUC-ROC 97,35%',
             'description': (
-                'Menyelesaikan pemodelan risiko kredit end-to-end pada 466k+ catatan pinjaman, feature '
-                'engineering WoE/IV, model Gradient Boosting, dan deployment Streamlit interaktif.'
+                'Merancang pipeline pemodelan risiko kredit end-to-end berbasis WoE/IV dan Gradient Boosting '
+                'hingga deployment dashboard simulasi risiko kredit interaktif.'
             ),
             'link': 'https://github.com/MAHEZANOVRAYUDA/credit-risk-analysis',
             'is_featured': True,
             'ordering': 3,
         },
         {
-            'title': '21+ Repositori Proyek AI, Riset & Data di GitHub',
-            'organization': 'GitHub Open Source (@MAHEZANOVRAYUDA)',
+            'title': '21+ Sistem AI, Data Engineering & Computer Vision Open-Source',
+            'organization': 'GitHub (@MAHEZANOVRAYUDA)',
             'kind': Achievement.Kind.PROJECT,
             'date': date(2026, 12, 10),
-            'highlight': '21+ Repositori Terverifikasi',
+            'highlight': '21+ Repositori Terverifikasi & Uji Otomatis',
             'description': (
-                'Mengembangkan 21+ sistem rekayasa perangkat lunak dan riset terapan meliputi Edge AI, '
-                'Computer Vision, Medallion Lakehouse, Hybrid RAG, Prescriptive ML, hingga Mobile Engineering.'
+                'Membangun portofolio sistem siap produksi mulai dari Edge AI mitigasi bencana, Streaming Medallion '
+                'Lakehouse, Hybrid RAG anti-halusinasi, hingga optimasi keputusan preskriptif.'
             ),
             'link': 'https://github.com/MAHEZANOVRAYUDA',
             'is_featured': True,
             'ordering': 4,
         },
     ]
-    Achievement.objects.filter(title__icontains='15+ Repositori').delete()
     for ach_item in achievements_data:
         Achievement.objects.update_or_create(
             title=ach_item['title'],
             defaults=ach_item,
         )
 
-    # 7. Canonical 21 GitHub Projects (15 existing incl. legacy Sitinjau Lauik + 6 new flagships)
+    # 7. Canonical 21 GitHub Projects (clean Indonesian executive copywriting)
     projects_data = [
         # --- 6 NEW FLAGSHIPS (Oct - Dec 2026) ---
         {
-            'title': 'AeroGuard Galodo: Offline-First Edge-AI & Web-GIS Disaster Rapid Assessment',
+            'title': 'AeroGuard Galodo: Edge-AI & Web-GIS Mitigasi Bencana Offline-First',
             'slug': 'aeroguard-galodo',
             'domain_category': Project.DomainCategory.CV_EDGE,
             'description': (
-                'Sistem pemetaan spasial cepat dan deteksi perubahan bencana banjir bandang (galodo) serta '
-                'tanah longsor di Sumatera Barat berbasis citra drone dan Raspberry Pi 5 + Hailo NPU secara '
-                '100% offline-first. Mengintegrasikan undistortion & georeferencing UTM 47S, segmentasi ONNX, '
-                'serta dashboard Web-GIS React + MapLibre GL JS + PMTiles.'
+                'Sistem pemetaan spasial cepat dan deteksi perubahan dampak banjir bandang (galodo) serta tanah '
+                'longsor di Sumatera Barat menggunakan citra drone dan perangkat edge portabel Raspberry Pi 5 + '
+                'Hailo NPU tanpa ketergantungan internet. Memadukan koreksi distorsi lensa, georeferencing UTM 47S, '
+                'segmentasi ONNX, dan dashboard Web-GIS interaktif React + MapLibre GL JS.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/aeroguard-galodo',
             'demo_link': '',
             'created_at': date(2026, 12, 10),
-            'metrics': 'Edge-AI Drone + RPi 5 Hailo NPU',
+            'metrics': 'Edge AI Drone · RPi 5 Hailo NPU',
             'featured': True,
             'skill_names': ['Python', 'FastAPI', 'ONNX', 'React', 'Docker'],
         },
         {
-            'title': 'AETHER-DC: Autonomous Green AI Data Center Lakehouse & Self-Healing MLOps',
+            'title': 'AETHER-DC: Green AI Data Center Lakehouse & Self-Healing MLOps',
             'slug': 'aether-dc-greenops-ai',
             'domain_category': Project.DomainCategory.DATA_MLOPS,
             'description': (
-                'Platform telemetri Green AI Data Center otonom dengan arsitektur Streaming Medallion Lakehouse '
-                '(DuckDB + Redpanda Kafka-compatible) dan self-healing MLOps. Memantau thermal & PUE real-time, '
-                'mendeteksi covariate drift (PSI), shadow routing (<7ms hot-swap) berbasis LightGBM, '
-                'serta metrik Prometheus + FastAPI + Finnova Streamlit UI.'
+                'Platform telemetri pusat data ramah energi dengan arsitektur Streaming Medallion Lakehouse '
+                '(DuckDB + Redpanda) dan orkestrasi self-healing MLOps. Memantau anomali thermal dan efisiensi '
+                'PUE secara real-time, mendeteksi covariate drift (PSI), melakukan hot-swap model LightGBM '
+                'di bawah 7 ms, serta mengekspor metrik Prometheus dan UI Streamlit.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/AETHER-DC-GreenOps-AI',
             'demo_link': 'https://aether-dc-greenops-ai.streamlit.app/',
             'created_at': date(2026, 11, 1),
-            'metrics': '4.2ms LightGBM · 26/26 Pytest',
+            'metrics': '4.2ms Inferensi · 26/26 Pytest Lulus',
             'featured': True,
             'skill_names': ['Python', 'DuckDB', 'FastAPI', 'LightGBM', 'Streamlit', 'Docker'],
         },
         {
-            'title': 'Photometric Robustness Evaluation for Lightweight Pothole Classification',
+            'title': 'Evaluasi Ketahanan CNN Ringan pada Klasifikasi Lubang Jalan',
             'slug': 'pothole-classification-photometric-robustness',
             'domain_category': Project.DomainCategory.CV_EDGE,
             'description': (
-                'Riset evaluasi ketahanan model CNN ringan (MobileNetV3-Large & EfficientNet-B0) berbasis '
-                'augmentasi iluminasi sintetis untuk klasifikasi lubang jalan di bawah degradasi fotometrik. '
-                'Menerapkan protokol Zero-Data-Leakage v2.1 across 110 runs serta validasi keandalan Grad-CAM '
-                'dengan uji Spearman parameter randomization.'
+                'Riset ketahanan model visi komputer ringan (MobileNetV3-Large & EfficientNet-B0) menggunakan '
+                'augmentasi iluminasi sintetis untuk mendeteksi lubang jalan pada kondisi pencahayaan ekstrem. '
+                'Dijalankan dengan protokol Zero-Data-Leakage pada 110 eksperimen serta validasi peta saliensi '
+                'Grad-CAM menggunakan uji pengacakan parameter Spearman.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/pothole-classification-photometric-robustness',
             'demo_link': '',
             'created_at': date(2026, 11, 1),
-            'metrics': '129.83 FPS MobileNetV3 · 110 Runs',
+            'metrics': '129.83 FPS MobileNetV3 · 110 Uji',
             'featured': True,
-            'skill_names': ['Python', 'PyTorch', 'Jupyter notebook'],
+            'skill_names': ['Python', 'PyTorch', 'Jupyter Notebook'],
         },
         {
-            'title': 'YOLOv8s-P2-CBAM-WIoU: Micro Object Detection Optimization on UAV Imagery',
+            'title': 'YOLOv8s-P2-CBAM-WIoU: Optimasi Deteksi Objek Mikro Citra UAV',
             'slug': 'yolov8s-p2-cbam-wiou-uav-micro-object-detection',
             'domain_category': Project.DomainCategory.CV_EDGE,
             'description': (
-                'Studi ablasi deteksi objek mikro pada citra udara UAV (VisDrone2019-DET) dengan mengintegrasikan '
-                'P2 High-Resolution Detection Layer (stride 4), CBAM Attention, dan Wise-IoU v3 loss. '
-                'Tervalidasi melalui Paired Bootstrap Resampling (B=1.000), Foreground Activation Ratio, '
-                'dan benchmark latensi per-frame.'
+                'Studi ablasi arsitektur deteksi objek berukuran mikro pada citra udara drone (VisDrone2019-DET) '
+                'dengan menambahkan lapisan deteksi resolusi tinggi P2 (stride 4), atensi CBAM, dan fungsi kerugian '
+                'Wise-IoU v3. Dievaluasi ketat melalui Paired Bootstrap Resampling (1.000 iterasi), Foreground '
+                'Activation Ratio, dan pengukuran latensi per-frame.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/Optimasi-Deteksi-Objek-Kecil-pada-Citra-UAV-Menggunakan-YOLOv8-dengan-P2-CBAM-dan-Wise-IoU-Loss',
             'demo_link': '',
             'created_at': date(2026, 11, 1),
             'metrics': '30.5 FPS · mAP_small 14.16%',
             'featured': True,
-            'skill_names': ['Python', 'PyTorch', 'YOLOv8', 'Jupyter notebook'],
+            'skill_names': ['Python', 'PyTorch', 'YOLOv8', 'Jupyter Notebook'],
         },
         {
-            'title': 'Telco Retention Decision Engine: Causal Uplift & Prescriptive Optimization',
+            'title': 'Telco Retention Decision Engine: Causal Uplift & Optimisasi MILP',
             'slug': 'telco-retention-decision-engine',
             'domain_category': Project.DomainCategory.ML_ANALYTICS,
             'description': (
-                'Platform Next-Best-Action preskriptif untuk retensi pelanggan telekomunikasi yang memadukan '
-                'DuckDB Lakehouse, pemodelan Multi-Treatment CATE Uplift, optimisasi alokasi anggaran berbasis '
-                'SciPy HiGHS MILP Knapsack, Pydantic v2 Agentic API, dan konsol interaktif Streamlit.'
+                'Mesin pengambilan keputusan Next-Best-Action untuk retensi pelanggan telekomunikasi yang memadukan '
+                'DuckDB Lakehouse, estimasi dampak kausal Multi-Treatment CATE Uplift, dan optimisasi anggaran '
+                'kampanye via SciPy HiGHS MILP Knapsack. Dirancang hemat memori (223,5 MB Peak RSS) dengan API '
+                'Pydantic v2 dan konsol Streamlit live.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/telco-retention-decision-engine',
             'demo_link': 'https://telco-retention-decision-engine-maheza.streamlit.app/',
             'created_at': date(2026, 10, 31),
-            'metrics': '223.5 MB RSS · 17/17 Tests',
+            'metrics': '223.5 MB RSS · 17/17 Tes Lulus',
             'featured': True,
             'skill_names': ['Python', 'DuckDB', 'FastAPI', 'Streamlit', 'Pandas', 'Scikit-learn'],
         },
         {
-            'title': 'ApexFin AI: Audit-Ready Financial Intelligence Hybrid RAG Engine',
+            'title': 'ApexFin AI: Mesin Hybrid RAG Intelijen Finansial Anti-Halusinasi',
             'slug': 'apexfin-ai',
             'domain_category': Project.DomainCategory.GENAI_RAG,
             'description': (
-                'Platform Financial Intelligence otonom berbasis Two-Stage Hybrid RAG (Dense Vector Qdrant + '
-                'Sparse BM25Plus) untuk analisis dokumen laporan keuangan korporasi (SEC Form 10-K/10-Q). '
-                'Dilengkapi deteksi halusinasi numerik (100% Numerical Faithfulness), streaming SSE FastAPI, '
-                'inferensi Groq LPU + fallback Gemini, dan 79 automated tests.'
+                'Platform analisis laporan keuangan korporasi (SEC Form 10-K/10-Q) berbasis Two-Stage Hybrid RAG '
+                '(Dense Vector Qdrant + Sparse BM25Plus). Menjamin akurasi angka melalui modul verifikasi '
+                'numerik otomatis (100% Numerical Faithfulness), streaming SSE di FastAPI, inferensi cepat '
+                'Groq LPU dengan fallback Gemini, dan teruji oleh 79 skenario tes otomatis.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/apexfin-ai',
             'demo_link': '',
             'created_at': date(2026, 10, 29),
-            'metrics': '100% Hit@5 & Faithfulness · 79 Tests',
+            'metrics': '100% Hit@5 & Faithfulness · 79 Tes',
             'featured': True,
             'skill_names': ['Python', 'FastAPI', 'Qdrant', 'RAG Pipelines', 'LLM Integration', 'NLP'],
         },
         # --- 15 EXISTING CANONICAL PROJECTS ---
         {
-            'title': 'Modern AI & Data Engineering Portfolio Web App',
+            'title': 'Arsitektur Web Portofolio Edge-Cached & REST API (Django 5)',
             'slug': 'modern-ai-data-engineering-portfolio-web-app',
             'domain_category': Project.DomainCategory.FULLSTACK_MOBILE,
             'description': (
-                'Situs web portofolio profesional berarsitektur modern dengan standar Craftsman UI, WCAG 2.1 AA, '
-                'dan Vercel Edge Caching. Dibangun dengan Django 5, PostgreSQL Neon, Tailwind CSS v4, CDN Cloudinary, '
-                'serta REST API berstandar RFC 7807.'
+                'Platform portofolio profesional dengan optimasi Vercel Edge Caching (lazy CSRF decoupling), '
+                'keamanan header CSP ketat, aksesibilitas WCAG 2.1 AA, dan REST API terstandar RFC 7807. '
+                'Dibangun menggunakan Django 5, PostgreSQL Neon, Tailwind CSS v4, dan Cloudinary CDN.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/portofolio-maheza-novrayuda',
             'demo_link': 'https://portofolio-maheza-novrayuda.vercel.app',
             'created_at': date(2026, 9, 6),
-            'metrics': 'Production Edge Serverless',
+            'metrics': 'Edge Cached · 38 Automated Tests',
             'featured': False,
             'skill_names': ['Python', 'Django', 'PostgreSQL', 'Vercel', 'Git & GitHub'],
         },
         {
-            'title': 'Computer Vision Sitinjau Lauik: Intelligent Traffic Monitoring',
+            'title': 'Computer Vision Sitinjau Lauik: Pemantauan Lalu Lintas Cerdas',
             'slug': 'computer-vision-sitinjau-lauik',
             'domain_category': Project.DomainCategory.CV_EDGE,
             'description': (
-                'Sistem pemantauan lalu lintas pintar berbasis Computer Vision untuk mendeteksi, menghitung, '
-                'dan menganalisis volume kendaraan di jalur ekstrem Sitinjau Lauik secara real-time dengan '
+                'Sistem pemantauan lalu lintas berbasis Computer Vision untuk mendeteksi, menghitung, dan '
+                'menganalisis kepadatan kendaraan secara real-time di jalur ekstrem Sitinjau Lauik menggunakan '
                 'YOLOv8, containerization Docker, dan dashboard analitik.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/Computer-Vision-Sitinjau-Lauik',
             'demo_link': '',
             'created_at': date(2026, 8, 30),
-            'metrics': 'Real-time 30+ FPS YOLOv8',
+            'metrics': '30+ FPS Real-Time YOLOv8',
             'featured': False,
-            'skill_names': ['Python', 'YOLOv8', 'TensorFlow', 'Docker', 'Jupyter notebook'],
+            'skill_names': ['Python', 'YOLOv8', 'TensorFlow', 'Docker', 'Jupyter Notebook'],
         },
         {
-            'title': 'Olist E-Commerce End-to-End Data Pipeline & Analytics',
+            'title': 'Olist E-Commerce: Pipeline ETL & Data Warehouse PostgreSQL',
             'slug': 'olist-e-commerce-data-engineering-project',
             'domain_category': Project.DomainCategory.DATA_MLOPS,
             'description': (
-                'Pipeline Data Engineering komprehensif untuk dataset Olist Brazilian E-Commerce. Memproses '
-                '100k+ records transaksi dari 9 tabel relasional menjadi star schema data warehouse di PostgreSQL '
-                'dengan orkestrasi otomatis dan dashboard performa bisnis.'
+                'Pipeline Data Engineering end-to-end untuk dataset Olist Brazilian E-Commerce yang mengolah '
+                '100.000+ transaksi dari 9 tabel relasional mentah menjadi star schema data warehouse di '
+                'PostgreSQL lengkap dengan visualisasi performa bisnis.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/Olist-E-Commerce-Data-Engineering-Project',
             'demo_link': '',
             'created_at': date(2026, 8, 4),
-            'metrics': '100k+ Records (9 Tables ETL)',
+            'metrics': '100k+ Baris · Star Schema 9 Tabel',
             'featured': False,
             'skill_names': ['Python', 'SQL', 'PostgreSQL', 'Pandas', 'Docker'],
         },
         {
-            'title': 'RAG Enterprise Banking Assistant (Bank Central Asia)',
+            'title': 'Asisten RAG Perbankan Enterprise (Bank Central Asia)',
             'slug': 'rag-enterprise-banking-assistant-bca',
             'domain_category': Project.DomainCategory.GENAI_RAG,
             'description': (
-                'Sistem chatbot Retrieval-Augmented Generation (RAG) yang terhubung ke dokumen regulasi dan '
-                'produk perbankan menggunakan semantic embedding, TiDB vector DB, dan LLM Ollama untuk jawaban kontekstual.'
+                'Sistem tanya-jawab berbasis Retrieval-Augmented Generation (RAG) yang terhubung ke dokumen '
+                'produk dan regulasi perbankan menggunakan semantic embedding, TiDB vector database, dan LLM '
+                'Ollama untuk menghasilkan jawaban faktual yang merujuk langsung ke sumber dokumen.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/RAG-BCA',
             'demo_link': '',
             'created_at': date(2026, 6, 20),
-            'metrics': 'Semantic Context Retrieval',
+            'metrics': 'Pencarian Semantik Berbasis Dokumen',
             'featured': False,
             'skill_names': ['Python', 'RAG Pipelines', 'LLM Integration', 'NLP', 'Streamlit'],
         },
         {
-            'title': 'AkadBot: Academic Knowledge Retrieval Assistant',
+            'title': 'AkadBot: Asisten Informasi Akademik Berbasis Semantic Retrieval',
             'slug': 'akadbot-academic-knowledge-retrieval-assistant',
             'domain_category': Project.DomainCategory.GENAI_RAG,
             'description': (
-                'Chatbot informasi akademik cerdas untuk mahasiswa Universitas Putra Indonesia YPTK Padang '
-                'berbasis retrieval semantic similarity pada basis pengetahuan kurikulum dan kalender perkuliahan.'
+                'Chatbot informasi akademik untuk mahasiswa Universitas Putra Indonesia YPTK Padang yang '
+                'memanfaatkan semantic similarity search pada basis pengetahuan kurikulum, administrasi, dan '
+                'kalender perkuliahan untuk menjawab pertanyaan secara instan.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/akadBot-',
             'demo_link': '',
             'created_at': date(2026, 6, 18),
-            'metrics': 'Instant Academic FAQ & Query',
+            'metrics': 'Respon Instan Basis Pengetahuan',
             'featured': False,
             'skill_names': ['Python', 'Streamlit', 'NLP'],
         },
         {
-            'title': 'Web-Based Attendance & Administration Management System',
+            'title': 'Sistem Manajemen Presensi & Administrasi Berbasis Web',
             'slug': 'web-based-attendance-administration-system',
             'domain_category': Project.DomainCategory.FULLSTACK_MOBILE,
             'description': (
-                'Aplikasi manajemen absensi dan pencatatan presensi digital berbasis web untuk monitoring '
-                'kehadiran harian terpusat, rekapitulasi otomatis, dan pelaporan administrasi.'
+                'Aplikasi web manajemen absensi digital untuk pencatatan kehadiran harian terpusat, '
+                'rekapitulasi data otomatis, dan pelaporan administrasi operasional.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/absensi-web',
             'demo_link': '',
             'created_at': date(2026, 6, 11),
-            'metrics': 'Digital Attendance & Shift Tracking',
+            'metrics': 'Pelacakan Presensi & Shift Terpusat',
             'featured': False,
-            'skill_names': ['SQL', 'MySQL', 'php'],
+            'skill_names': ['SQL', 'MySQL', 'PHP'],
         },
         {
-            'title': 'Indonesian Customer Sentiment Analysis Web App',
+            'title': 'Platform Analisis Sentimen Pelanggan Berbahasa Indonesia',
             'slug': 'indonesian-customer-sentiment-analysis-web-app',
             'domain_category': Project.DomainCategory.FULLSTACK_MOBILE,
             'description': (
-                'Platform analisis sentimen berbasis web untuk ulasan pelanggan berbahasa Indonesia dengan '
-                'arsitektur decoupled backend Flask/Python, antarmuka React, basis data PostgreSQL, serta NLP preprocessing.'
+                'Aplikasi web analisis sentimen ulasan pelanggan berbahasa Indonesia dengan arsitektur terpisah '
+                'antara backend REST API Flask/Python, antarmuka responsif React, penyimpanan PostgreSQL, dan '
+                'pipeline preprocessing teks NLP.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/sentiment-analysis-website',
             'demo_link': '',
             'created_at': date(2026, 6, 2),
-            'metrics': 'Multi-Class Sentiment Classification',
+            'metrics': 'Klasifikasi Sentimen Multi-Kelas',
             'featured': False,
             'skill_names': ['Python', 'Flask', 'React', 'NLP', 'PostgreSQL', 'Docker'],
         },
         {
-            'title': 'MahesElectronics: Cross-Platform E-Commerce Mobile App',
+            'title': 'MahesElectronics: Aplikasi Mobile E-Commerce Lintas Platform',
             'slug': 'maheselectronics-cross-platform-ecommerce-mobile-app',
             'domain_category': Project.DomainCategory.FULLSTACK_MOBILE,
             'description': (
-                'Aplikasi mobile e-commerce katalog elektronik berbasis Flutter & Dart dengan antarmuka responsif, '
-                'navigasi modular, katalog produk dinamis, dan keranjang belanja digital.'
+                'Aplikasi mobile katalog produk elektronik berbasis Flutter & Dart dengan navigasi modular, '
+                'pengelolaan state keranjang belanja digital, dan antarmuka responsif untuk Android serta iOS.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/mahesElectronics-flutter',
             'demo_link': '',
             'created_at': date(2026, 5, 28),
-            'metrics': 'Modular Flutter State Management',
+            'metrics': 'Arsitektur Flutter Modular',
             'featured': False,
-            'skill_names': ['Flutter', 'Javascript', 'VS Code'],
+            'skill_names': ['Flutter', 'JavaScript', 'VS Code'],
         },
         {
-            'title': 'Multi-Domain AI, ML & Deep Learning Case Studies',
+            'title': 'Kompilasi 7 Studi Kasus Terapan AI, ML & Deep Learning',
             'slug': 'multi-domain-ai-ml-deep-learning-case-studies',
             'domain_category': Project.DomainCategory.ML_ANALYTICS,
             'description': (
-                'Kompilasi 7 studi kasus terapan: Analisis Sentimen Vaksin, Prediksi Harga Kripto, Augmentasi DNN, '
-                'Deteksi Spam Email NLP, Prediksi Penjualan, Prediksi Harga Emas, serta Sistem Rekomendasi Hotel.'
+                'Koleksi tujuh proyek penyelesaian masalah nyata: analisis sentimen vaksin, prediksi harga '
+                'aset kripto, augmentasi Deep Neural Network, deteksi spam email NLP, peramalan penjualan, '
+                'prediksi harga emas, dan sistem rekomendasi hotel.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/AI-ML_DL-Project-Portofolio',
             'demo_link': '',
             'created_at': date(2026, 5, 25),
-            'metrics': '7 Specialized ML/DL Case Studies',
+            'metrics': '7 Studi Kasus ML/DL Terapan',
             'featured': False,
-            'skill_names': ['Python', 'TensorFlow', 'Scikit-learn', 'NLP', 'Jupyter notebook'],
+            'skill_names': ['Python', 'TensorFlow', 'Scikit-learn', 'NLP', 'Jupyter Notebook'],
         },
         {
-            'title': 'Credit Risk Assessment & Scorecard (ID/X Partners)',
+            'title': 'Credit Risk Assessment & Scorecard Engine (ID/X Partners)',
             'slug': 'credit-risk-assessment-scorecard-idx',
             'domain_category': Project.DomainCategory.ML_ANALYTICS,
             'description': (
-                'Proyek Virtual Internship Data Scientist di ID/X Partners. Pemodelan evaluasi risiko kredit pada '
-                '466k+ data pinjaman historis dengan feature engineering WoE & IV serta Gradient Boosting Scorecard.'
+                'Pemodelan evaluasi risiko gagal bayar pinjaman pada 466.285 data historis dengan pembersihan '
+                'data skala besar, feature engineering WoE & Information Value, serta Gradient Boosting '
+                'Scorecard yang dideploy ke dashboard simulasi Streamlit.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/credit-risk-analysis',
             'demo_link': '',
@@ -668,79 +732,79 @@ def sync_portfolio_data() -> dict[str, int]:
             'skill_names': ['Python', 'Scikit-learn', 'XGBoost', 'Streamlit', 'Pandas'],
         },
         {
-            'title': 'House Price Prediction & Real Estate Analytics App',
+            'title': 'Aplikasi Prediksi Harga Properti & Analitik Real Estate',
             'slug': 'house-price-prediction-real-estate-analytics',
             'domain_category': Project.DomainCategory.ML_ANALYTICS,
             'description': (
-                'Aplikasi prediksi harga properti interaktif menggunakan regresi multivariat teroptimasi dan '
-                'dashboard Streamlit untuk estimasi harga pasar instan berdasarkan fitur hunian.'
+                'Aplikasi estimasi harga properti instan berbasis regresi multivariat teroptimasi dan '
+                'antarmuka Streamlit untuk mengeksplorasi pengaruh parameter fisik hunian terhadap nilai pasar.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/Regression_HomePricingStreamlit',
             'demo_link': '',
             'created_at': date(2026, 5, 10),
-            'metrics': 'R² Score 0.88 Regression',
+            'metrics': 'Skor R² 0.88 Regresi Multivariat',
             'featured': False,
             'skill_names': ['Python', 'Scikit-learn', 'Streamlit', 'Pandas', 'Matplotlib'],
         },
         {
-            'title': 'Deep Learning CNN Image Classification',
+            'title': 'Klasifikasi Citra Biner Berbasis Deep Learning CNN',
             'slug': 'deep-learning-cnn-image-classification',
             'domain_category': Project.DomainCategory.CV_EDGE,
             'description': (
-                'Model Computer Vision klasifikasi citra biner berbasis Convolutional Neural Network (TensorFlow & Keras) '
-                'dengan augmentasi citra dan regularisasi dropout untuk mengurangi overfitting.'
+                'Model Convolutional Neural Network (TensorFlow & Keras) dengan blok konvolusi bertingkat, '
+                'augmentasi citra otomatis, dan regularisasi dropout untuk menjaga generalisasi di data validasi.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/CNN-for-prediction-cat-ot-dog',
             'demo_link': '',
             'created_at': date(2026, 4, 20),
-            'metrics': '87%+ Validation Accuracy',
+            'metrics': '87%+ Akurasi Validasi',
             'featured': False,
-            'skill_names': ['Python', 'TensorFlow', 'Keras', 'Jupyter notebook'],
+            'skill_names': ['Python', 'TensorFlow', 'Keras', 'Jupyter Notebook'],
         },
         {
-            'title': 'Student Performance Predictive Modeling (Dibimbing.id)',
+            'title': 'Benchmarking Model Prediksi Performa Akademik Siswa',
             'slug': 'student-performance-predictive-modeling-dibimbing',
             'domain_category': Project.DomainCategory.ML_ANALYTICS,
             'description': (
-                'Proyek benchmarking algoritma klasifikasi dan regresi pada kursus intensif Data Science Framework '
-                'Dibimbing.id untuk memprediksi performa akademik siswa.'
+                'Studi komparasi sistematis algoritma klasifikasi dan regresi untuk memprediksi capaian nilai '
+                'siswa berdasarkan faktor demografis dan aktivitas belajar.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/DSF-dibimbing',
             'demo_link': '',
             'created_at': date(2026, 4, 15),
-            'metrics': 'Algorithm Benchmarking',
+            'metrics': 'Benchmarking Multi-Algoritma',
             'featured': False,
-            'skill_names': ['Python', 'Scikit-learn', 'Pandas', 'Jupyter notebook'],
+            'skill_names': ['Python', 'Scikit-learn', 'Pandas', 'Jupyter Notebook'],
         },
         {
-            'title': 'End-to-End Machine Learning Lifecycle Suite',
+            'title': 'Suite Siklus Lengkap Machine Learning End-to-End',
             'slug': 'end-to-end-machine-learning-lifecycle-suite',
             'domain_category': Project.DomainCategory.ML_ANALYTICS,
             'description': (
-                'Kumpulan modul implementasi machine learning end-to-end: klasifikasi, hyperparameter tuning, '
-                'segmentasi klaster pelanggan (K-Means/DBSCAN), serta mitigasi bias dan overfitting.'
+                'Kumpulan implementasi siklus penuh ML mulai dari klasifikasi terstruktur, hyperparameter '
+                'tuning, segmentasi pelanggan (K-Means/DBSCAN), hingga penanganan bias dan overfitting.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/End-to-end-machine-learning',
             'demo_link': '',
             'created_at': date(2026, 4, 10),
-            'metrics': 'Comprehensive ML Pipelines',
+            'metrics': 'Pipeline Supervised & Unsupervised',
             'featured': False,
             'skill_names': ['Python', 'Scikit-learn', 'Pandas', 'NumPy', 'Seaborn'],
         },
         {
-            'title': 'Relational Data Wrangling & Transactional Analytics',
+            'title': 'Data Wrangling & Audit Analitik Transaksi Relasional',
             'slug': 'relational-data-wrangling-transactional-analytics',
             'domain_category': Project.DomainCategory.DATA_MLOPS,
             'description': (
-                'Pembersihan, transformasi, dan audit data relasional multi-tabel (customers, orders, products, sales) '
-                'menghasilkan dataset bersih siap analitik serta visualisasi distribusi transaksi.'
+                'Pembersihan, standardisasi, dan audit integritas data relasional multi-tabel (pelanggan, '
+                'pesanan, produk, transaksi penjualan) guna menyiapkan dataset bersih siap analitik.'
             ),
             'github_link': 'https://github.com/MAHEZANOVRAYUDA/data_wragling',
             'demo_link': '',
             'created_at': date(2026, 3, 25),
-            'metrics': 'Multi-Table Relational Cleaning',
+            'metrics': 'Audit & Cleaning Multi-Tabel',
             'featured': False,
-            'skill_names': ['Python', 'Pandas', 'Matplotlib', 'Seaborn', 'Jupyter notebook'],
+            'skill_names': ['Python', 'Pandas', 'Matplotlib', 'Seaborn', 'Jupyter Notebook'],
         },
     ]
 
@@ -752,7 +816,6 @@ def sync_portfolio_data() -> dict[str, int]:
         proj, _ = Project.objects.update_or_create(slug=slug, defaults=pdata)
         proj.skills.set(_resolve_skills(skill_names, skill_map))
 
-    # Remove only stale duplicates not in canonical list (keep safety check)
     Project.objects.exclude(slug__in=canonical_slugs).delete()
 
     return {
