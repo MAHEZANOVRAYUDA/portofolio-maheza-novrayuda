@@ -35,6 +35,8 @@ class Skill(models.Model):
     name = models.CharField(max_length=100)
     icon = models.ImageField(
         upload_to='skills/',
+        blank=True,
+        null=True,
         validators=[FileExtensionValidator(SAFE_IMAGE_EXTENSIONS), validate_icon_file_size],
     )
     category = models.CharField(
