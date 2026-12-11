@@ -10,7 +10,7 @@
 <!-- HERO SECTION (#home)                                                    -->
 <!-- ======================================================================= -->
 <section id="home" class="pt-6 pb-20 md:py-20 flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-16">
-    <div class="flex-1 space-y-7" data-aos="fade-right">
+    <div class="flex-1 space-y-7">
         <!-- Status Indicator Pill -->
         <div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 text-xs font-medium tracking-wide">
             <span class="relative flex h-2 w-2">
@@ -79,7 +79,7 @@
     </div>
 
     <!-- Hero Card Profile Column -->
-    <div class="w-full max-w-md lg:w-[380px]" data-aos="fade-left" data-aos-delay="150">
+    <div class="w-full max-w-md lg:w-[380px]">
         <div class="glass craft-card rounded-3xl p-7 md:p-8 flex flex-col items-center text-center shadow-2xl relative overflow-hidden">
             <!-- Subtle Top Accent -->
             <div class="absolute -top-16 -right-16 w-36 h-36 bg-sky-500/20 rounded-full blur-3xl pointer-events-none"></div>
@@ -88,7 +88,9 @@
             <div class="relative mb-5">
                 <div class="w-32 h-32 md:w-36 md:h-36 rounded-2xl overflow-hidden ring-4 ring-sky-500/40 shadow-xl bg-slate-900 flex items-center justify-center">
                     {% if profile and profile.avatar %}
-                    <img src="{{ profile.avatar_optimized_url|default:profile.avatar.url }}" alt="{{ profile.name }}" class="w-full h-full object-cover">
+                    <img src="{{ profile.avatar_optimized_url|default:profile.avatar.url }}" alt="{{ profile.name }}"
+                        width="144" height="144" fetchpriority="high" decoding="async"
+                        class="w-full h-full object-cover">
                     {% else %}
                     <span class="text-5xl font-display font-bold text-sky-400">
                         {{ profile.name|first|default:"M" }}
@@ -153,7 +155,7 @@
 <!-- ======================================================================= -->
 <!-- ABOUT SECTION (#about)                                                  -->
 <!-- ======================================================================= -->
-<section id="about" class="py-16 md:py-24 border-t border-slate-800/80" data-aos="fade-up">
+<section id="about" class="py-16 md:py-24 border-t border-slate-800/80">
     <div class="mb-12">
         <p class="text-xs font-semibold uppercase tracking-[0.25em] text-sky-400 mb-2">Tentang Saya</p>
         <h2 class="text-2xl sm:text-4xl font-display font-bold text-slate-100">
@@ -312,7 +314,7 @@
 <!-- ======================================================================= -->
 <!-- EXPERIENCE SECTION (#experience)                                        -->
 <!-- ======================================================================= -->
-<section id="experience" class="py-16 md:py-24 border-t border-slate-800/80" data-aos="fade-up">
+<section id="experience" class="py-16 md:py-24 border-t border-slate-800/80">
     <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
         <div>
             <p class="text-xs font-semibold uppercase tracking-[0.25em] text-emerald-400 mb-2">Rekam Jejak Terverifikasi</p>
@@ -328,8 +330,7 @@
     <!-- Experiences List Container -->
     <div class="space-y-6">
         {% for exp in experiences %}
-        <div class="glass craft-card rounded-2xl p-6 md:p-8 relative overflow-hidden transition-all duration-300 hover:border-sky-500/40"
-            data-aos="fade-up" data-aos-delay="{{ forloop.counter0 }}50">
+        <div class="glass craft-card rounded-2xl p-6 md:p-8 relative overflow-hidden transition-all duration-300 hover:border-sky-500/40">
             
             {% if exp.is_current %}
             <!-- Subtle luminous gradient for active current role -->
@@ -446,7 +447,7 @@
 <!-- ======================================================================= -->
 <!-- SKILLS SECTION (#skills)                                                -->
 <!-- ======================================================================= -->
-<section id="skills" class="py-16 md:py-24 border-t border-slate-800/80" data-aos="fade-up">
+<section id="skills" class="py-16 md:py-24 border-t border-slate-800/80">
     <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
         <div>
             <p class="text-xs font-semibold uppercase tracking-[0.25em] text-sky-400 mb-2">Technical Skills</p>
@@ -461,7 +462,7 @@
 
     <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         {% for category, skill_list in skills_by_category.items %}
-        <div class="glass craft-card rounded-2xl p-6 group flex flex-col justify-between" data-aos="fade-up" data-aos-delay="{{ forloop.counter0 }}00">
+        <div class="glass craft-card rounded-2xl p-6 group flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between mb-5">
                     <h3 class="font-display font-bold text-base text-slate-100 group-hover:text-sky-300 transition-colors">
@@ -495,7 +496,7 @@
 <!-- ======================================================================= -->
 <!-- CERTIFICATES & ACHIEVEMENTS (#certificates)                             -->
 <!-- ======================================================================= -->
-<section id="certificates" class="py-16 md:py-24 border-t border-slate-800/80" data-aos="fade-up">
+<section id="certificates" class="py-16 md:py-24 border-t border-slate-800/80">
     <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
         <div>
             <p class="text-xs font-semibold uppercase tracking-[0.25em] text-emerald-400 mb-2">Kredensial & Pengakuan</p>
@@ -511,7 +512,7 @@
     <!-- Certificates Grid -->
     <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {% for c in certificates %}
-        <div class="glass craft-card rounded-2xl p-5 flex flex-col justify-between" data-aos="fade-up" data-aos-delay="{{ forloop.counter0 }}50">
+        <div class="glass craft-card rounded-2xl p-5 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between mb-3">
                     <span class="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-400 bg-emerald-950/40 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
@@ -603,7 +604,7 @@
 <!-- ======================================================================= -->
 <!-- PROJECTS SECTION (#projects)                                            -->
 <!-- ======================================================================= -->
-<section id="projects" class="py-16 md:py-24 border-t border-slate-800/80" data-aos="fade-up">
+<section id="projects" class="py-16 md:py-24 border-t border-slate-800/80">
     <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
         <div>
             <p class="text-xs font-semibold uppercase tracking-[0.25em] text-sky-400 mb-2">Portfolio Proyek</p>
@@ -618,15 +619,15 @@
 
     <!-- Client-Side Instant Category Filter Bar -->
     <div class="mb-10 flex flex-wrap gap-2" role="tablist" aria-label="Filter Kategori Proyek">
-        <button type="button"
+        <button type="button" role="tab" aria-selected="true"
             class="filter-btn active px-4 py-2 rounded-full text-xs font-semibold bg-slate-900 border border-slate-700 text-slate-300 hover:text-white"
-            data-filter="all" onclick="filterProjects('all', this)">
+            data-filter="all">
             Semua Proyek ({{ projects|length }})
         </button>
         {% for category, skills_list in skills_by_category.items %}
-        <button type="button"
+        <button type="button" role="tab" aria-selected="false"
             class="filter-btn px-4 py-2 rounded-full text-xs font-medium bg-slate-900/80 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700"
-            data-filter="{{ category|lower }}" onclick="filterProjects('{{ category|lower }}', this)">
+            data-filter="{{ category|lower }}">
             {{ category }}
         </button>
         {% endfor %}
@@ -636,8 +637,7 @@
     <div class="grid gap-7 md:grid-cols-2 lg:grid-cols-3" id="projects-grid">
         {% for project in projects %}
         <article class="project-card group glass craft-card rounded-2xl overflow-hidden flex flex-col justify-between"
-            data-categories="all {% for s in project.skills.all %}{{ s.category|lower }} {% endfor %}"
-            data-aos="fade-up" data-aos-delay="{{ forloop.counter0 }}00">
+            data-categories="all {% for s in project.skills.all %}{{ s.category|lower }} {% endfor %}">
             
             <div>
                 <!-- Project Image Banner -->
@@ -727,7 +727,7 @@
     </div>
 
     <!-- Explore All on GitHub Button Banner -->
-    <div class="mt-12 text-center" data-aos="fade-up">
+    <div class="mt-12 text-center">
         <a href="https://github.com/MAHEZANOVRAYUDA" target="_blank" rel="noopener noreferrer"
             class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-slate-900/90 border border-slate-700/80 text-slate-200 hover:text-sky-300 hover:border-sky-500/50 hover:bg-slate-800 text-xs sm:text-sm font-semibold transition-all shadow-lg hover:shadow-sky-500/10">
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
@@ -791,9 +791,9 @@
                 </div>
             </div>
 
-            <!-- Form Body -->
-            <form id="contact-form" method="post" action="{% url 'portfolio:contact' %}" class="space-y-4">
-                {% csrf_token %}
+            <!-- Form Body (CSRF fetched lazily to preserve Edge CDN caching) -->
+            <form id="contact-form" method="post" action="{% url 'portfolio:contact' %}" data-csrf-url="{% url 'portfolio:api_csrf' %}" class="space-y-4">
+                <input type="hidden" name="csrfmiddlewaretoken" id="csrf-token-input" value="">
 
                 <div class="grid md:grid-cols-2 gap-4">
                     <div>
@@ -902,177 +902,4 @@
         </div>
     </div>
 </section>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-    // =========================================================================
-    // INSTANT CLIENT-SIDE PROJECT CATEGORY FILTERING
-    // =========================================================================
-    function filterProjects(category, btn) {
-        document.querySelectorAll('.filter-btn').forEach(b => {
-            b.classList.remove('active', 'border-sky-500/60', 'text-sky-300', 'bg-sky-500/10');
-            b.classList.add('border-slate-800', 'text-slate-400');
-        });
-        btn.classList.add('active', 'border-sky-500/60', 'text-sky-300', 'bg-sky-500/10');
-        btn.classList.remove('border-slate-800', 'text-slate-400');
-
-        const catLower = (category || 'all').toLowerCase().trim();
-        const cards = document.querySelectorAll('.project-card');
-        
-        cards.forEach(card => {
-            const cardCats = (card.getAttribute('data-categories') || '').toLowerCase();
-            if (catLower === 'all' || cardCats.includes(catLower)) {
-                card.style.display = '';
-                setTimeout(() => { card.style.opacity = '1'; }, 10);
-            } else {
-                card.style.opacity = '0';
-                card.style.display = 'none';
-            }
-        });
-    }
-
-    // =========================================================================
-    // MODERN ASYNC CONTACT FORM CONTROLLER (6 UI States Matrix)
-    // =========================================================================
-    (function initContactForm() {
-        const form = document.getElementById('contact-form');
-        if (!form) return;
-
-        const submitBtn = document.getElementById('contact-submit-btn');
-        const submitText = document.getElementById('submit-text');
-        const submitIcon = document.getElementById('submit-icon');
-        const submitSpinner = document.getElementById('submit-spinner');
-        const alertBox = document.getElementById('contact-alert');
-        const successState = document.getElementById('contact-success-state');
-        const successMsg = document.getElementById('contact-success-msg');
-        const resetBtn = document.getElementById('contact-reset-btn');
-
-        function clearErrors() {
-            ['name', 'email', 'subject', 'message'].forEach(field => {
-                const el = document.getElementById(`err-${field}`);
-                if (el) {
-                    el.textContent = '';
-                    el.classList.add('hidden');
-                }
-            });
-            if (alertBox) {
-                alertBox.className = 'hidden mb-5 rounded-xl p-4 text-xs md:text-sm transition-all';
-                alertBox.textContent = '';
-            }
-        }
-
-        function showAlert(message, type = 'error') {
-            if (!alertBox) return;
-            alertBox.classList.remove('hidden');
-            if (type === 'error') {
-                alertBox.className = 'mb-5 rounded-xl p-4 text-xs md:text-sm bg-rose-950/60 border border-rose-500/40 text-rose-200 transition-all';
-            } else {
-                alertBox.className = 'mb-5 rounded-xl p-4 text-xs md:text-sm bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 transition-all';
-            }
-            alertBox.textContent = message;
-        }
-
-        function setLoading(isLoading) {
-            if (!submitBtn) return;
-            submitBtn.disabled = isLoading;
-            if (isLoading) {
-                submitSpinner?.classList.remove('hidden');
-                submitSpinner?.classList.add('inline-flex');
-                submitIcon?.classList.add('hidden');
-                if (submitText) submitText.textContent = 'Mengirim Pesan...';
-            } else {
-                submitSpinner?.classList.add('hidden');
-                submitSpinner?.classList.remove('inline-flex');
-                submitIcon?.classList.remove('hidden');
-                if (submitText) submitText.textContent = 'Kirim Pesan';
-            }
-        }
-
-        form.addEventListener('submit', async function(e) {
-            e.preventDefault();
-            clearErrors();
-
-            // Client-side quick check
-            const nameVal = form.querySelector('[name="name"]')?.value.trim();
-            const emailVal = form.querySelector('[name="email"]')?.value.trim();
-            const msgVal = form.querySelector('[name="message"]')?.value.trim();
-
-            let hasClientErr = false;
-            if (!nameVal) {
-                const err = document.getElementById('err-name');
-                if (err) { err.textContent = 'Nama lengkap wajib diisi.'; err.classList.remove('hidden'); }
-                hasClientErr = true;
-            }
-            if (!emailVal || !emailVal.includes('@')) {
-                const err = document.getElementById('err-email');
-                if (err) { err.textContent = 'Alamat email valid wajib diisi.'; err.classList.remove('hidden'); }
-                hasClientErr = true;
-            }
-            if (!msgVal) {
-                const err = document.getElementById('err-message');
-                if (err) { err.textContent = 'Pesan Anda tidak boleh kosong.'; err.classList.remove('hidden'); }
-                hasClientErr = true;
-            }
-
-            if (hasClientErr) {
-                showAlert('Silakan lengkapi bidang bertanda bintang sebelum mengirimkan pesan.');
-                return;
-            }
-
-            setLoading(true);
-
-            try {
-                const formData = new FormData(form);
-                const response = await fetch(form.action, {
-                    method: 'POST',
-                    body: formData,
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'Accept': 'application/json'
-                    }
-                });
-
-                const data = await response.json().catch(() => null);
-
-                if (response.ok && data && data.success) {
-                    // Transition to Craftsman Success State View
-                    form.classList.add('hidden');
-                    if (successState) {
-                        if (data.message && successMsg) {
-                            successMsg.textContent = data.message;
-                        }
-                        successState.classList.remove('hidden');
-                        successState.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                    }
-                    form.reset();
-                } else if (data && data.errors) {
-                    // Show field errors
-                    Object.entries(data.errors).forEach(([field, errMsgs]) => {
-                        const errEl = document.getElementById(`err-${field}`);
-                        if (errEl && Array.isArray(errMsgs) && errMsgs.length > 0) {
-                            errEl.textContent = errMsgs[0];
-                            errEl.classList.remove('hidden');
-                        }
-                    });
-                    showAlert(data.message || 'Mohon periksa input formulir Anda.');
-                } else {
-                    showAlert('Terjadi kendala saat mengirim pesan. Silakan coba kembali atau hubungi via kontak langsung.');
-                }
-            } catch (networkErr) {
-                showAlert('Koneksi jaringan terputus. Silakan periksa koneksi Anda dan coba kembali.');
-            } finally {
-                setLoading(false);
-            }
-        });
-
-        // Reset button handler: return to Ideal State
-        resetBtn?.addEventListener('click', function() {
-            successState?.classList.add('hidden');
-            form.classList.remove('hidden');
-            clearErrors();
-            setLoading(false);
-        });
-    })();
-</script>
 {% endblock %}

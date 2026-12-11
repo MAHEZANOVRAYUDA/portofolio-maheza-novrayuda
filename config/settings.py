@@ -1,5 +1,6 @@
 import mimetypes
 import os
+import sys
 from pathlib import Path
 from decouple import config
 import dj_database_url
@@ -83,10 +84,12 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 
 _db_url = config('DATABASE_URL', default='sqlite:///db.sqlite3')
+_db_conn_max_age = 0 if _db_url.startswith('sqlite') else config('DB_CONN_MAX_AGE', default=60, cast=int)
 DATABASES = {
     'default': dj_database_url.parse(
         _db_url,
-        conn_max_age=0,  # 0 sangat krusial untuk serverless Vercel agar koneksi Postgres tidak habis
+        conn_max_age=_db_conn_max_age,
+        conn_health_checks=not _db_url.startswith('sqlite'),
         ssl_require=not _db_url.startswith('sqlite'),
     )
 }
@@ -137,13 +140,15 @@ if _cloudinary_url.startswith('cloudinary://'):
 else:
     CLOUDINARY_STORAGE = {}
 
+TESTING = 'test' in sys.argv
+
 # Whitenoise & Cloudinary Storage configuration (Django 5+)
 STORAGES = {
     "default": {
         "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage" if _cloudinary_url else "django.core.files.storage.FileSystemStorage",
     },
     "staticfiles": {
-        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage" if TESTING else "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },
 }
 

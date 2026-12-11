@@ -97,7 +97,7 @@ class ExperienceViewIntegrationTest(TestCase):
         response = self.client.get(reverse('portfolio:home'))
         self.assertEqual(response.status_code, 200)
         self.assertIn('experiences', response.context)
-        self.assertEqual(response.context['experiences'].count(), 1)
+        self.assertEqual(len(response.context['experiences']), 1)
         self.assertContains(response, "Research Assistant")
         self.assertContains(response, "LPPM UPI YPTK Padang")
 
