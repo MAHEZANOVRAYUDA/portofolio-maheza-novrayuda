@@ -163,27 +163,26 @@
     });
 
     // =========================================================================
-    // PROJECT CATEGORY FILTER (Event Delegation, CSP-Safe)
+    // PROJECT DOMAIN FILTER + INSTANT SEARCH + PROGRESSIVE EXPAND
     // =========================================================================
-    function filterProjects(category, activeBtn) {
-        document.querySelectorAll('.filter-btn').forEach((btn) => {
-            const isSelected = btn === activeBtn;
-            btn.classList.toggle('active', isSelected);
-            btn.classList.toggle('border-sky-500/60', isSelected);
-            btn.classList.toggle('text-sky-300', isSelected);
-            btn.classList.toggle('bg-sky-500/10', isSelected);
-            btn.classList.toggle('border-slate-800', !isSelected);
-            btn.classList.toggle('text-slate-400', !isSelected);
-            btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
-        });
+    let activeProjectFilter = 'all';
+    let showAllProjects = false;
 
-        const catLower = (category || 'all').toLowerCase().trim();
+    function applyProjectFilters() {
+        const searchInput = document.getElementById('project-search');
+        const query = (searchInput ? searchInput.value : '').toLowerCase().trim();
         const cards = document.querySelectorAll('.project-card');
+        const isFiltered = activeProjectFilter !== 'all' || query.length > 0;
         let visibleCount = 0;
 
-        cards.forEach((card) => {
-            const cardCats = (card.getAttribute('data-categories') || '').toLowerCase();
-            if (catLower === 'all' || cardCats.includes(catLower)) {
+        cards.forEach((card, index) => {
+            const cardCategory = (card.getAttribute('data-category') || '').toLowerCase();
+            const cardSearch = (card.getAttribute('data-search') || '').toLowerCase();
+            const matchesCategory = activeProjectFilter === 'all' || cardCategory === activeProjectFilter;
+            const matchesQuery = query.length === 0 || cardSearch.includes(query);
+            const matchesVisibilityBudget = isFiltered || showAllProjects || index < 6;
+
+            if (matchesCategory && matchesQuery && matchesVisibilityBudget) {
                 card.classList.remove('hidden');
                 visibleCount += 1;
             } else {
@@ -193,16 +192,59 @@
 
         const emptyState = document.getElementById('projects-empty-state');
         if (emptyState) {
-            emptyState.classList.toggle('hidden', visibleCount > 0);
+            emptyState.classList.toggle('hidden', visibleCount > 0 || cards.length === 0);
+        }
+
+        const expandWrap = document.getElementById('projects-expand-wrap');
+        if (expandWrap) {
+            expandWrap.classList.toggle('hidden', isFiltered || showAllProjects);
         }
     }
 
     document.addEventListener('click', function (e) {
         const filterBtn = e.target.closest('.filter-btn[data-filter]');
         if (filterBtn) {
-            filterProjects(filterBtn.getAttribute('data-filter'), filterBtn);
+            activeProjectFilter = (filterBtn.getAttribute('data-filter') || 'all').toLowerCase().trim();
+            document.querySelectorAll('.filter-btn').forEach((btn) => {
+                const isSelected = btn === filterBtn;
+                btn.classList.toggle('active', isSelected);
+                btn.classList.toggle('border-sky-500/60', isSelected);
+                btn.classList.toggle('text-sky-300', isSelected);
+                btn.classList.toggle('bg-sky-500/10', isSelected);
+                btn.classList.toggle('border-slate-800', !isSelected);
+                btn.classList.toggle('text-slate-300', !isSelected);
+                btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+            });
+            applyProjectFilters();
+            return;
+        }
+
+        if (e.target.closest('#projects-expand-btn')) {
+            showAllProjects = true;
+            applyProjectFilters();
+            return;
+        }
+
+        if (e.target.closest('#projects-reset-filter-btn')) {
+            activeProjectFilter = 'all';
+            const searchInput = document.getElementById('project-search');
+            if (searchInput) searchInput.value = '';
+            const allBtn = document.querySelector('.filter-btn[data-filter="all"]');
+            if (allBtn) {
+                document.querySelectorAll('.filter-btn').forEach((btn) => {
+                    const isAll = btn === allBtn;
+                    btn.classList.toggle('active', isAll);
+                    btn.setAttribute('aria-selected', isAll ? 'true' : 'false');
+                });
+            }
+            applyProjectFilters();
         }
     });
+
+    const projectSearchEl = document.getElementById('project-search');
+    if (projectSearchEl) {
+        projectSearchEl.addEventListener('input', applyProjectFilters);
+    }
 
     // =========================================================================
     // IMAGE ERROR FALLBACK (Graceful Degradation)

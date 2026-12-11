@@ -58,22 +58,26 @@
         </div>
 
         <!-- Quick Numerical Credentials -->
-        <div class="pt-6 border-t border-slate-800/80 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-xl text-left">
+        <div class="pt-6 border-t border-slate-800/80 grid grid-cols-2 sm:grid-cols-5 gap-4 max-w-2xl text-left tabular-nums">
             <div>
-                <div class="text-2xl sm:text-3xl font-bold font-display text-slate-100">{{ project_count|default:"15" }}+</div>
-                <div class="text-xs text-slate-400 mt-0.5">Proyek Selesai</div>
+                <div class="text-2xl sm:text-3xl font-bold font-display text-slate-100">{{ project_count }}</div>
+                <div class="text-xs text-slate-400 mt-0.5">Proyek Rilis</div>
             </div>
             <div>
-                <div class="text-2xl sm:text-3xl font-bold font-display text-emerald-400">{{ experience_count|default:"8" }}</div>
-                <div class="text-xs text-slate-400 mt-0.5">Pengalaman & Riset</div>
+                <div class="text-2xl sm:text-3xl font-bold font-display text-sky-400">{{ publication_count }}</div>
+                <div class="text-xs text-slate-400 mt-0.5">Publikasi SINTA 3</div>
             </div>
             <div>
-                <div class="text-2xl sm:text-3xl font-bold font-display text-slate-100">{{ certificate_count|default:"5" }}+</div>
+                <div class="text-2xl sm:text-3xl font-bold font-display text-emerald-400">{{ experience_count }}</div>
+                <div class="text-xs text-slate-400 mt-0.5">Pengalaman &amp; Riset</div>
+            </div>
+            <div>
+                <div class="text-2xl sm:text-3xl font-bold font-display text-slate-100">{{ certificate_count }}</div>
                 <div class="text-xs text-slate-400 mt-0.5">Sertifikat Resmi</div>
             </div>
             <div>
-                <div class="text-2xl sm:text-3xl font-bold font-display text-slate-100">{{ skill_count|default:"35" }}+</div>
-                <div class="text-xs text-slate-400 mt-0.5">Stack & Tools</div>
+                <div class="text-2xl sm:text-3xl font-bold font-display text-slate-100">{{ skill_count }}</div>
+                <div class="text-xs text-slate-400 mt-0.5">Stack &amp; Tools</div>
             </div>
         </div>
     </div>
@@ -239,7 +243,7 @@
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                         <span class="text-xs font-mono text-emerald-400 font-semibold uppercase tracking-wider">Rekam Jejak Profesional & Riset</span>
                     </div>
-                    <h4 class="text-base font-semibold text-slate-100">8 Pengalaman Riset, Industri & Kepemimpinan</h4>
+                    <h4 class="text-base font-semibold text-slate-100">{{ experience_count }} Pengalaman Riset, Industri &amp; Kepemimpinan</h4>
                     <p class="text-xs text-slate-400 mt-1 max-w-lg leading-relaxed">
                         Mencakup Research Assistant LPPM UPI YPTK Padang, Data Center Diskominfo Padang, ID/X Partners, Digistar Club Telkom, dan UKM IT Cybernetix.
                     </p>
@@ -445,6 +449,73 @@
 </section>
 
 <!-- ======================================================================= -->
+<!-- PUBLICATIONS & RESEARCH SECTION (#publications)                         -->
+<!-- ======================================================================= -->
+<section id="publications" class="py-16 md:py-24 border-t border-slate-800/80">
+    <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.25em] text-indigo-400 mb-2">Riset &amp; Karya Ilmiah</p>
+            <h2 class="text-2xl sm:text-4xl font-display font-bold text-slate-100">
+                Publikasi Jurnal Terverifikasi
+            </h2>
+        </div>
+        <p class="text-xs md:text-sm text-slate-400 max-w-md">
+            Artikel penelitian peer-reviewed di bidang Computer Vision, deteksi objek mikro UAV, dan explainable AI.
+        </p>
+    </div>
+
+    <div class="grid gap-6 md:grid-cols-2">
+        {% for pub in publications %}
+        <article class="glass craft-card rounded-2xl p-6 md:p-7 flex flex-col justify-between">
+            <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    {% if pub.index_badge %}
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                        {{ pub.index_badge }}
+                    </span>
+                    {% endif %}
+                    <span class="text-xs font-mono text-slate-400 tabular-nums">{{ pub.published_date|date:"d M Y" }}</span>
+                </div>
+
+                <h3 class="text-base md:text-lg font-display font-bold text-slate-100 mb-2 leading-snug">
+                    {{ pub.title }}
+                </h3>
+
+                <p class="text-xs text-sky-300 font-medium mb-2">
+                    {{ pub.authors }} &middot; {{ pub.journal }}{% if pub.volume_issue %} ({{ pub.volume_issue }}){% endif %}{% if pub.pages %}, hlm. {{ pub.pages }}{% endif %}
+                </p>
+
+                {% if pub.abstract %}
+                <p class="text-xs md:text-sm text-slate-300 leading-relaxed mb-4">
+                    {{ pub.abstract }}
+                </p>
+                {% endif %}
+            </div>
+
+            <div class="pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+                {% if pub.doi %}
+                <span class="font-mono text-slate-400">DOI: {{ pub.doi }}</span>
+                {% endif %}
+                {% if pub.url %}
+                <a href="{{ pub.url }}" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 hover:bg-indigo-500 hover:text-slate-950 font-semibold transition-all">
+                    <span>Tampilkan Publikasi</span>
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                    </svg>
+                </a>
+                {% endif %}
+            </div>
+        </article>
+        {% empty %}
+        <div class="col-span-full text-center py-10 glass rounded-2xl">
+            <p class="text-slate-400 text-sm">Belum ada publikasi ilmiah yang ditambahkan.</p>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- ======================================================================= -->
 <!-- SKILLS SECTION (#skills)                                                -->
 <!-- ======================================================================= -->
 <section id="skills" class="py-16 md:py-24 border-t border-slate-800/80">
@@ -617,39 +688,52 @@
         </p>
     </div>
 
-    <!-- Client-Side Instant Category Filter Bar -->
-    <div class="mb-10 flex flex-wrap gap-2" role="tablist" aria-label="Filter Kategori Proyek">
-        <button type="button" role="tab" aria-selected="true"
-            class="filter-btn active px-4 py-2 rounded-full text-xs font-semibold bg-slate-900 border border-slate-700 text-slate-300 hover:text-white"
-            data-filter="all">
-            Semua Proyek ({{ projects|length }})
-        </button>
-        {% for category, skills_list in skills_by_category.items %}
-        <button type="button" role="tab" aria-selected="false"
-            class="filter-btn px-4 py-2 rounded-full text-xs font-medium bg-slate-900/80 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700"
-            data-filter="{{ category|lower }}">
-            {{ category }}
-        </button>
-        {% endfor %}
+    <!-- Domain Category Filter & Instant Search Bar -->
+    <div class="mb-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-wrap gap-2" role="tablist" aria-label="Filter Domain Proyek">
+            <button type="button" role="tab" aria-selected="true"
+                class="filter-btn active min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 border border-slate-700 text-slate-200 hover:text-white"
+                data-filter="all">
+                Semua ({{ projects|length }})
+            </button>
+            {% for cat_value, cat_label in domain_categories %}
+            <button type="button" role="tab" aria-selected="false"
+                class="filter-btn min-h-[44px] px-4 py-2 rounded-xl text-xs font-medium bg-slate-900/80 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700"
+                data-filter="{{ cat_value }}">
+                {{ cat_label }}
+            </button>
+            {% endfor %}
+        </div>
+
+        <div class="relative w-full lg:w-72">
+            <label for="project-search" class="sr-only">Cari proyek</label>
+            <input id="project-search" type="search" placeholder="Cari proyek, metrik, atau stack..."
+                aria-label="Cari proyek berdasarkan judul, deskripsi, atau teknologi"
+                class="w-full min-h-[44px] pl-10 pr-4 py-2 rounded-xl bg-slate-900/80 border border-slate-800 text-sm text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+        </div>
     </div>
 
     <!-- Projects Grid -->
     <div class="grid gap-7 md:grid-cols-2 lg:grid-cols-3" id="projects-grid">
         {% for project in projects %}
-        <article class="project-card group glass craft-card rounded-2xl overflow-hidden flex flex-col justify-between"
-            data-categories="all {% for s in project.skills.all %}{{ s.category|lower }} {% endfor %}">
-            
+        <article class="project-card group glass craft-card rounded-2xl overflow-hidden flex flex-col justify-between {% if forloop.counter > 6 %}project-extra hidden{% endif %}"
+            data-category="{{ project.domain_category }}"
+            data-search="{{ project.title|lower }} {{ project.description|lower }} {{ project.metrics|default:''|lower }} {% for s in project.skills.all %}{{ s.name|lower }} {% endfor %}">
+
             <div>
                 <!-- Project Image Banner -->
                 <div class="aspect-[16/9] overflow-hidden relative bg-slate-950">
-                    <img src="{{ project.preview_image_url }}" alt="{{ project.title }}" loading="lazy"
+                    <img src="{{ project.preview_image_url }}" alt="{{ project.title }}" loading="lazy" decoding="async"
+                        width="640" height="360" data-fallback-src="{% static 'android-chrome-512x512.png' %}"
                         class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
 
                     <!-- Metric Badge -->
                     {% if project.metrics %}
                     <div class="absolute top-3 right-3">
-                        <span class="px-2.5 py-1 rounded-full bg-slate-950/80 backdrop-blur-md border border-emerald-500/50 text-emerald-300 text-[11px] font-semibold flex items-center gap-1.5 shadow-lg">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span class="px-2.5 py-1 rounded-lg bg-slate-950/85 backdrop-blur-md border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold shadow-lg">
                             {{ project.metrics }}
                         </span>
                     </div>
@@ -658,8 +742,8 @@
                     <!-- Featured Star -->
                     {% if project.featured %}
                     <div class="absolute top-3 left-3">
-                        <span class="px-2.5 py-1 rounded-full bg-sky-500/90 text-[10px] font-bold text-slate-950 shadow-md">
-                            ★ Featured
+                        <span class="px-2.5 py-1 rounded-lg bg-sky-500/90 text-[10px] font-bold text-slate-950 shadow-md">
+                            ★ Flagship
                         </span>
                     </div>
                     {% endif %}
@@ -667,20 +751,21 @@
 
                 <!-- Project Content -->
                 <div class="p-5 md:p-6">
+                    <div class="text-[11px] font-mono text-sky-400 mb-1.5">{{ project.get_domain_category_display }}</div>
                     <h3 class="text-base md:text-lg font-display font-bold text-slate-100 mb-2 group-hover:text-sky-300 transition-colors">
                         <a href="{% url 'portfolio:project_detail' project.slug %}">
                             {{ project.title }}
                         </a>
                     </h3>
 
-                    <p class="text-slate-400 text-xs md:text-sm line-clamp-3 mb-4 leading-relaxed">
+                    <p class="text-slate-300 text-xs md:text-sm line-clamp-3 mb-4 leading-relaxed">
                         {{ project.description }}
                     </p>
 
                     <!-- Skill Tags -->
                     <div class="flex flex-wrap gap-1.5 mb-4">
                         {% for skill in project.skills.all|slice:":4" %}
-                        <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-400">
+                        <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300">
                             {{ skill.name }}
                         </span>
                         {% endfor %}
@@ -688,14 +773,14 @@
                 </div>
             </div>
 
-            <!-- Footer Card Links -->
-            <div class="px-5 md:px-6 pb-5 pt-3 border-t border-slate-800/60 flex items-center justify-between text-xs text-slate-400">
-                <span class="font-mono text-[11px]">{{ project.created_at|date:"M Y" }}</span>
+            <!-- Footer Card Links (44x44px ergonomic touch targets) -->
+            <div class="px-5 md:px-6 pb-4 pt-3 border-t border-slate-800/60 flex items-center justify-between text-xs text-slate-400">
+                <span class="font-mono text-[11px] tabular-nums">{{ project.created_at|date:"M Y" }}</span>
 
-                <div class="flex items-center gap-2.5">
+                <div class="flex items-center gap-2">
                     {% if project.github_link %}
                     <a href="{{ project.github_link }}" target="_blank" rel="noopener noreferrer"
-                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-white hover:border-sky-500/40 transition-colors text-[11px]" title="Lihat di GitHub">
+                        class="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-white hover:border-sky-500/40 transition-colors text-[11px]" title="Lihat di GitHub">
                         <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
                         </svg>
@@ -705,7 +790,7 @@
 
                     {% if project.demo_link %}
                     <a href="{{ project.demo_link }}" target="_blank" rel="noopener noreferrer"
-                        class="hover:text-emerald-400 transition-colors p-1" title="Live Demo">
+                        class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500 hover:text-slate-950 transition-colors" aria-label="Live Demo {{ project.title }}" title="Live Demo">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                         </svg>
@@ -713,7 +798,7 @@
                     {% endif %}
 
                     <a href="{% url 'portfolio:project_detail' project.slug %}"
-                        class="text-sky-400 hover:text-sky-300 font-semibold inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform text-xs">
+                        class="inline-flex items-center min-h-[44px] px-2.5 text-sky-400 hover:text-sky-300 font-semibold gap-1 group-hover:translate-x-0.5 transition-transform text-xs">
                         Detail &rarr;
                     </a>
                 </div>
@@ -721,10 +806,30 @@
         </article>
         {% empty %}
         <div class="col-span-full text-center py-16 glass rounded-2xl">
-            <p class="text-slate-500 text-sm">Belum ada proyek yang dipublikasikan.</p>
+            <p class="text-slate-400 text-sm">Belum ada proyek yang dipublikasikan.</p>
         </div>
         {% endfor %}
     </div>
+
+    <!-- Empty State for Filter / Search -->
+    <div id="projects-empty-state" class="hidden mt-6 text-center py-12 px-6 glass rounded-2xl">
+        <p class="text-slate-200 font-semibold text-base mb-1">Tidak ada proyek yang cocok dengan filter atau pencarian Anda</p>
+        <p class="text-slate-400 text-xs md:text-sm mb-5">Coba ubah kata kunci pencarian atau tampilkan kembali seluruh kategori proyek.</p>
+        <button type="button" id="projects-reset-filter-btn"
+            class="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-sky-500 text-slate-950 text-xs font-semibold hover:bg-sky-400 transition-all cursor-pointer">
+            Reset Pencarian &amp; Filter
+        </button>
+    </div>
+
+    <!-- Expand All Projects Toggle -->
+    {% if projects|length > 6 %}
+    <div class="mt-8 text-center" id="projects-expand-wrap">
+        <button type="button" id="projects-expand-btn"
+            class="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 hover:text-sky-300 hover:border-sky-500/50 text-xs sm:text-sm font-semibold transition-all cursor-pointer">
+            Tampilkan Semua {{ projects|length }} Proyek
+        </button>
+    </div>
+    {% endif %}
 
     <!-- Explore All on GitHub Button Banner -->
     <div class="mt-12 text-center">
