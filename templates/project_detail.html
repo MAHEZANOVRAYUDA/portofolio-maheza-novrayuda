@@ -111,7 +111,7 @@
                 <h3 class="font-display font-semibold mb-4 text-white">Project Links</h3>
                 <div class="space-y-3">
                     {% if project.demo_link %}
-                    <a href="{{ project.demo_link }}" target="_blank"
+                    <a href="{{ project.demo_link }}" target="_blank" rel="noopener noreferrer"
                         class="group flex items-center justify-center w-full px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-semibold transition-all shadow-lg shadow-emerald-500/20 text-sm">
                         Live Demo
                         <svg class="w-4 h-4 ml-2 group-hover:translate-x-0.5 transition-transform" fill="none"
@@ -123,7 +123,7 @@
                     {% endif %}
 
                     {% if project.github_link %}
-                    <a href="{{ project.github_link }}" target="_blank"
+                    <a href="{{ project.github_link }}" target="_blank" rel="noopener noreferrer"
                         class="group flex items-center justify-center w-full px-4 py-2.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-white font-medium transition-all text-sm">
                         Source Code
                         <svg class="w-4 h-4 ml-2" fill="currentColor" viewBox="0 0 24 24">
@@ -134,7 +134,7 @@
                     {% endif %}
 
                     {% if project.document %}
-                    <a href="{{ project.document.url }}" target="_blank"
+                    <a href="{{ project.document.url }}" target="_blank" rel="noopener noreferrer"
                         class="group flex items-center justify-center w-full px-4 py-2.5 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 text-sky-300 font-medium transition-all text-sm">
                         Download Document
                         <svg class="w-4 h-4 ml-2 group-hover:translate-y-0.5 transition-transform" fill="none"

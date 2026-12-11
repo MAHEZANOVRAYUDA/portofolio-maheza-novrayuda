@@ -1,17 +1,2 @@
 {% extends "home.html" %}
-
-{% block extra_head %}
-{{ block.super }}
-<script>
-    // Smooth scroll to about section on direct navigation
-    window.addEventListener('DOMContentLoaded', function() {
-        setTimeout(function() {
-            const aboutSection = document.getElementById('about');
-            if (aboutSection) {
-                aboutSection.scrollIntoView({ behavior: 'smooth' });
-                history.replaceState(null, '', '/#about');
-            }
-        }, 100);
-    });
-</script>
-{% endblock %}
+{# Direct /about/ route extends unified single-page layout; smooth scroll handled in portfolio.js #}

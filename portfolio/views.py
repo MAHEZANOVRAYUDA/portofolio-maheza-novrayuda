@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib import messages
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
@@ -12,6 +14,9 @@ from django_ratelimit.decorators import ratelimit
 from .forms import ContactForm
 from .models import Profile, Project
 from .selectors import get_portfolio_overview
+from .utils import get_client_ip, problem_detail_response
+
+logger = logging.getLogger(__name__)
 
 
 @require_GET
@@ -71,11 +76,33 @@ class ProjectListView(TemplateView):
 
 
 @method_decorator(never_cache, name='dispatch')
-@method_decorator(ratelimit(key='ip', rate='5/h', block=True), name='post')
+@method_decorator(ratelimit(key=get_client_ip, rate='5/h', block=False), name='post')
 class ContactView(FormView):
     template_name = 'home.html'
     form_class = ContactForm
     success_url = reverse_lazy('portfolio:contact')
+
+    def _is_ajax(self) -> bool:
+        return (
+            self.request.headers.get('x-requested-with') == 'XMLHttpRequest'
+            or 'application/json' in self.request.headers.get('accept', '')
+        )
+
+    def post(self, request, *args, **kwargs):
+        if getattr(request, 'limited', False):
+            detail = 'Terlalu banyak pengiriman pesan dari IP Anda. Silakan tunggu sebelum mencoba kembali.'
+            if self._is_ajax():
+                return problem_detail_response(
+                    request,
+                    status=429,
+                    title='Too Many Requests',
+                    detail=detail,
+                    problem_type='https://httpstatuses.com/429',
+                )
+            messages.error(request, detail)
+            form = self.get_form()
+            return self.render_to_response(self.get_context_data(form=form), status=429)
+        return super().post(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -93,19 +120,18 @@ class ContactView(FormView):
 
         obj = form.save()
 
-        send_mail(
-            subject=f"Pesan baru dari {obj.name}",
-            message=obj.message,
-            from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'webmaster@localhost'),
-            recipient_list=[getattr(settings, 'CONTACT_NOTIFY_EMAIL', 'admin@localhost')],
-            fail_silently=True,
-        )
+        try:
+            send_mail(
+                subject=f'Pesan baru dari {obj.name}',
+                message=obj.message,
+                from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'webmaster@localhost'),
+                recipient_list=[getattr(settings, 'CONTACT_NOTIFY_EMAIL', 'admin@localhost')],
+                fail_silently=False,
+            )
+        except Exception as exc:
+            logger.warning('Contact email notification failed for message_id=%s: %s', obj.pk, exc)
 
-        is_ajax = (
-            self.request.headers.get('x-requested-with') == 'XMLHttpRequest'
-            or 'application/json' in self.request.headers.get('accept', '')
-        )
-        if is_ajax:
+        if self._is_ajax():
             return JsonResponse({
                 'success': True,
                 'message': 'Terima kasih! Pesan Anda sudah berhasil terkirim. Saya akan segera merespons secepatnya.',
@@ -115,11 +141,7 @@ class ContactView(FormView):
         return super().form_valid(form)
 
     def form_invalid(self, form):
-        is_ajax = (
-            self.request.headers.get('x-requested-with') == 'XMLHttpRequest'
-            or 'application/json' in self.request.headers.get('accept', '')
-        )
-        if is_ajax:
+        if self._is_ajax():
             return JsonResponse(
                 {
                     'success': False,

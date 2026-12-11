@@ -1,17 +1,2 @@
 {% extends "home.html" %}
-
-{% block extra_head %}
-{{ block.super }}
-<script>
-    // Smooth scroll to projects section on direct navigation
-    window.addEventListener('DOMContentLoaded', function() {
-        setTimeout(function() {
-            const projectsSection = document.getElementById('projects');
-            if (projectsSection) {
-                projectsSection.scrollIntoView({ behavior: 'smooth' });
-                history.replaceState(null, '', '/#projects');
-            }
-        }, 100);
-    });
-</script>
-{% endblock %}
+{# Direct /projects/ route extends unified single-page layout; smooth scroll handled in portfolio.js #}
