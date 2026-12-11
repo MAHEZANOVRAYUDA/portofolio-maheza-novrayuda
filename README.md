@@ -16,7 +16,7 @@ Live Production URL: **[https://portofolio-maheza-novrayuda.vercel.app](https://
 ### 1. Vercel Edge Caching & Fast First Paint
 - **Decoupled Lazy CSRF (`/api/v1/csrf/`)**: Halaman publik (`/`, `/projects/<slug>/`) bebas dari `Set-Cookie` dan `Vary: Cookie`, sehingga dapat di-cache oleh Vercel Edge CDN (`Cache-Control: public, max-age=300, s-maxage=3600, stale-while-revalidate=86400`).
 - **Single-Pass Query Selectors + Signal Cache Invalidation**: `portfolio/selectors.py` dan `portfolio/signals.py` memangkas query SQL berulang dan melakukan invalidasi otomatis saat konten berubah di Django Admin.
-- **CompressedManifestStaticFilesStorage**: Aset CSS/JS dikompresi (Gzip/Brotli) dan diberi hash cache-busting melalui WhiteNoise.
+- **WhiteNoise Static Compression**: Aset CSS/JS dikompresi oleh WhiteNoise (`CompressedStaticFilesStorage` + `WHITENOISE_USE_FINDERS`) dengan `Cache-Control` 24 jam untuk Edge CDN.
 - **Zero-Blocking Animations**: Mengganti CDN eksternal AOS dengan transisi CSS ringan + `IntersectionObserver` (`prefers-reduced-motion` compliant) di `static/js/portfolio.js`.
 
 ### 2. Security & OWASP Hardening

@@ -147,11 +147,13 @@ STORAGES = {
         "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage" if _cloudinary_url else "django.core.files.storage.FileSystemStorage",
     },
     "staticfiles": {
-        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage" if TESTING else "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage" if TESTING else "whitenoise.storage.CompressedStaticFilesStorage",
     },
 }
 
-# Fix for WhiteNoise MissingFileError on Tailwind CSS @import
+# Allow WhiteNoise to serve directly from STATICFILES_DIRS/app finders in serverless builds
+WHITENOISE_USE_FINDERS = True
+WHITENOISE_MAX_AGE = 86400
 WHITENOISE_MANIFEST_STRICT = False
 
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
