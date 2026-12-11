@@ -66,3 +66,21 @@ Live Production URL: **[https://portofolio-maheza-novrayuda.vercel.app](https://
    python manage.py test
    python manage.py runserver
    ```
+
+---
+
+## Notifikasi Email Form Kontak (Django Admin + Email Pribadi)
+
+Setiap pesan dari formulir kontak otomatis tersimpan di Django Admin (`ContactMessage`) **dan** dikirim ke email pribadi Anda (`CONTACT_NOTIFY_EMAIL` / `Profile.email`) menggunakan HTML + plain-text dengan header `Reply-To` pengirim.
+
+Untuk mengaktifkan pengiriman email nyata di **Vercel** (Settings → Environment Variables) menggunakan **Gmail App Password** gratis:
+1. Aktifkan *2-Step Verification* pada akun Google Anda, lalu buat **App Password** 16 karakter di [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords).
+2. Tambahkan variabel berikut di Vercel Dashboard (lalu *Redeploy*):
+   - `EMAIL_HOST=smtp.gmail.com`
+   - `EMAIL_PORT=587`
+   - `EMAIL_USE_TLS=True`
+   - `EMAIL_HOST_USER=mahezanovrayuda@gmail.com`
+   - `EMAIL_HOST_PASSWORD=<16-karakter-app-password>`
+   - `DEFAULT_FROM_EMAIL=mahezanovrayuda@gmail.com`
+   - `CONTACT_NOTIFY_EMAIL=mahezanovrayuda@gmail.com`
+

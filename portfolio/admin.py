@@ -154,10 +154,10 @@ class PublicationAdmin(admin.ModelAdmin):
 
 @admin.register(ContactMessage)
 class ContactMessageAdmin(admin.ModelAdmin):
-    list_display = ('name', 'email', 'subject', 'created_at', 'status_badge')
-    list_filter = ('is_read', 'created_at')
+    list_display = ('name', 'email', 'subject', 'created_at', 'status_badge', 'email_badge')
+    list_filter = ('is_read', 'email_notified', 'created_at')
     search_fields = ('name', 'email', 'subject', 'message')
-    readonly_fields = ('name', 'email', 'subject', 'message', 'created_at')
+    readonly_fields = ('name', 'email', 'subject', 'message', 'created_at', 'email_notified', 'notification_error')
     actions = ['mark_as_read', 'mark_as_unread']
 
     def status_badge(self, obj):
@@ -165,6 +165,12 @@ class ContactMessageAdmin(admin.ModelAdmin):
             return format_html('<span style="color:#10b981; font-weight:600;">✓ Sudah Dibaca</span>')
         return format_html('<span style="background:#ef4444; color:#fff; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:bold;">BARU</span>')
     status_badge.short_description = "Status"
+
+    def email_badge(self, obj):
+        if obj.email_notified:
+            return format_html('<span style="color:#38bdf8; font-weight:600;">✓ Terkirim ke Email</span>')
+        return format_html('<span style="color:#f59e0b; font-weight:600;">⚠ Belum Terkirim</span>')
+    email_badge.short_description = "Notifikasi Email"
 
     @admin.action(description="Tandai pesan terpilih sebagai sudah dibaca")
     def mark_as_read(self, request, queryset):
