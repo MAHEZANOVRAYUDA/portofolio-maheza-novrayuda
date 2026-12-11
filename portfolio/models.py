@@ -1,16 +1,13 @@
 from django.db import models
 from django.core.exceptions import ValidationError
-from django.core.validators import FileExtensionValidator
 from django.urls import reverse
 from django.utils.text import slugify
 
 from .validators import (
-    SAFE_CERTIFICATE_EXTENSIONS,
-    SAFE_DOCUMENT_EXTENSIONS,
-    SAFE_IMAGE_EXTENSIONS,
-    validate_document_file_size,
-    validate_icon_file_size,
-    validate_image_file_size,
+    validate_safe_certificate_upload,
+    validate_safe_document_upload,
+    validate_safe_icon_upload,
+    validate_safe_image_upload,
 )
 
 
@@ -37,7 +34,7 @@ class Skill(models.Model):
         upload_to='skills/',
         blank=True,
         null=True,
-        validators=[FileExtensionValidator(SAFE_IMAGE_EXTENSIONS), validate_icon_file_size],
+        validators=[validate_safe_icon_upload],
     )
     category = models.CharField(
         max_length=20,
@@ -71,7 +68,7 @@ class Project(models.Model):
     image = models.ImageField(
         upload_to='projects/',
         blank=True,
-        validators=[FileExtensionValidator(SAFE_IMAGE_EXTENSIONS), validate_image_file_size],
+        validators=[validate_safe_image_upload],
     )
     github_link = models.URLField(blank=True, null=True)
     demo_link = models.URLField(blank=True, null=True)
@@ -93,7 +90,7 @@ class Project(models.Model):
         blank=True,
         null=True,
         help_text='Upload PDF atau dokumen terkait project.',
-        validators=[FileExtensionValidator(SAFE_DOCUMENT_EXTENSIONS), validate_document_file_size],
+        validators=[validate_safe_document_upload],
     )
 
     @property
@@ -144,7 +141,7 @@ class Profile(models.Model):
         blank=True,
         null=True,
         help_text='Foto profil / avatar.',
-        validators=[FileExtensionValidator(SAFE_IMAGE_EXTENSIONS), validate_image_file_size],
+        validators=[validate_safe_image_upload],
     )
 
     # Kontak & sosial
@@ -261,7 +258,7 @@ class Certificate(models.Model):
         blank=True,
         null=True,
         help_text='Upload sertifikat (PDF/JPG/PNG).',
-        validators=[FileExtensionValidator(SAFE_CERTIFICATE_EXTENSIONS), validate_document_file_size],
+        validators=[validate_safe_certificate_upload],
     )
     image = models.ImageField(upload_to='certificates/', blank=True, null=True, help_text='Legacy field. Gunakan "file" untuk upload baru.')
     ordering = models.PositiveIntegerField(default=0)

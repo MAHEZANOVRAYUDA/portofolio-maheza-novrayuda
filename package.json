@@ -1,17 +1,13 @@
 {
   "name": "portofolio-maheza-novrayuda",
-  "version": "1.0.0",
-  "main": "tailwind.config.js",
-  "directories": {
-    "doc": "docs"
-  },
+  "version": "2.0.0",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build:css": "npx tailwindcss -i ./styles/input.css -o ./static/css/output.css --minify"
   },
   "keywords": [],
-  "author": "",
+  "author": "Maheza Novrayuda",
   "license": "ISC",
-  "description": "",
+  "description": "Industrial-grade Django & Tailwind v4 portfolio for Maheza Novrayuda",
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.3",
     "autoprefixer": "^10.5.4",

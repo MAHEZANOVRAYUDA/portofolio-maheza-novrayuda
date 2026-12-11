@@ -1,5 +1,4 @@
 import os
-import math
 from PIL import Image, ImageDraw, ImageFilter
 
 def create_favicon_suite():

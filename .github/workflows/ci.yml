@@ -27,11 +27,15 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
-      - name: Run tests
+      - name: Run migrations check & tests
         env:
-          SECRET_KEY: dummy-secret-for-ci
+          SECRET_KEY: ci-strong-secret-key-with-more-than-50-unique-characters-1234567890
+          DEBUG: 'False'
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/test_db
-        run: python manage.py test
+        run: |
+          python manage.py makemigrations --check --dry-run
+          python manage.py check --deploy
+          python manage.py test
 
   lint:
     runs-on: ubuntu-latest

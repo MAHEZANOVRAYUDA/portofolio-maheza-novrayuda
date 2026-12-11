@@ -1,94 +1,68 @@
-# 🚀 Maheza Novrayuda - Professional AI & Data Engineering Portfolio
+# Maheza Novrayuda — AI, Data Engineering & Computer Vision Portfolio
 
-![Build Status](https://img.shields.io/badge/build-passing-brightgreen)
 ![Django](https://img.shields.io/badge/Django-5.0+-092E20?style=flat&logo=django)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=flat&logo=tailwind-css&logoColor=white)
-![HTMX](https://img.shields.io/badge/HTMX-336699?style=flat&logo=htmx&logoColor=white)
+![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=flat&logo=tailwind-css&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-336791?style=flat&logo=postgresql&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Deployed_on-Vercel-000000?style=flat&logo=vercel&logoColor=white)
 
-Website portofolio profesional dan interaktif yang dibangun khusus untuk menampilkan keahlian, proyek, dan pencapaian di bidang **Artificial Intelligence (AI)** dan **Data Engineering**.
+Portofolio profesional milik **Maheza Novrayuda** (*Research Assistant di LPPM UPI YPTK Padang · AI & Data Engineer*) yang dirancang mengikuti standar industri untuk performa edge serverless, keamanan OWASP, arsitektur backend bersih, dan aksesibilitas **WCAG 2.1 AA**.
 
-Sistem ini didesain dengan fokus ekstrim pada **Performa (Core Web Vitals)**, **SEO Tingkat Lanjut**, dan **User Experience (UX)**.
-
----
-
-## ✨ Fitur Utama (Key Features)
-
-### 1. ⚡ SPA-Like Experience dengan HTMX
-Perpindahan antarahalaman tidak memerlukan *full-page reload*. Aplikasi menggunakan **HTMX** (`hx-boost`) dan **NProgress** untuk memberikan transisi instan dan super responsif yang terasa persis seperti *Single Page Application* (React/Next.js) namun tetap mempertahankan kekuatan SEO server-side rendering dari Django.
-
-### 2. 🔍 SEO Dominance (Google #1 Ranking Strategy)
-*   **JSON-LD Structured Data**: Skema khusus tipe `Person` yang secara otomatis memberi tahu bot Google bahwa situs ini dimiliki oleh entitas Maheza Novrayuda (AI & Data Engineer).
-*   **Sitemap Otomatis**: Dilengkapi dengan `sitemap.xml` dinamis menggunakan `django.contrib.sitemaps`.
-*   **Meta & Open Graph (OG) Tags**: Optimasi mendalam pada `<title>`, meta description, serta *Twitter Cards* untuk memastikan *preview* tautan terlihat sempurna di LinkedIn, WhatsApp, dll.
-*   **Semantic HTML**: Penggunaan tag HTML5 dan hierarki heading yang ramah mesin pencari.
-
-### 3. 🚄 High-Performance Architecture
-*   **WhiteNoise Compression**: File statis (CSS/JS) dikompres (Brotli/Gzip) dan diberi *cache-busting* otomatis dengan `CompressedManifestStaticFilesStorage`.
-*   **Local Memory Caching**: Django menggunakan *LocMemCache* di latar belakang untuk mempercepat *response time*.
-*   **Asynchronous Contact Form**: Pengiriman email dari halaman kontak ditangani dalam *background thread* terpisah (`threading`), sehingga notifikasi terkirim seketika kepada pengguna tanpa mengalami proses menunggu dari SMTP server.
-*   **Font Preloading & Lazy Loading Images**: Optimasi *Critical Rendering Path* untuk memastikan halaman bisa mulai berinteraksi seketika.
-
-### 4. 💎 Desain UI/UX Premium
-*   **Glassmorphism & Particle Animations**: Desain latar belakang yang reaktif dengan AOS (Animate On Scroll) memastikan setiap scroll pengguna terasa interaktif.
-*   **Tailwind CSS**: Styling modern menggunakan sistem *utility-first* dengan konfigurasi khusus (misal warna `sky` dan font kustom `Inter` & `Outfit`).
+Live Production URL: **[https://portofolio-maheza-novrayuda.vercel.app](https://portofolio-maheza-novrayuda.vercel.app)**
 
 ---
 
-## 🛠️ Tech Stack (Teknologi yang Digunakan)
+## Arsitektur & Fitur Utama
 
-- **Backend**: Python 3.x, Django 5+
-- **Frontend**: HTML5, Vanilla JavaScript, Tailwind CSS, HTMX, NProgress
-- **Database**: PostgreSQL (Via `dj_database_url`)
-- **Storage**: Cloudinary (Media files & Images)
-- **Deployment**: Vercel Serverless (dengan skrip `build_files.sh`)
+### 1. Vercel Edge Caching & Fast First Paint
+- **Decoupled Lazy CSRF (`/api/v1/csrf/`)**: Halaman publik (`/`, `/projects/<slug>/`) bebas dari `Set-Cookie` dan `Vary: Cookie`, sehingga dapat di-cache oleh Vercel Edge CDN (`Cache-Control: public, max-age=300, s-maxage=3600, stale-while-revalidate=86400`).
+- **Single-Pass Query Selectors + Signal Cache Invalidation**: `portfolio/selectors.py` dan `portfolio/signals.py` memangkas query SQL berulang dan melakukan invalidasi otomatis saat konten berubah di Django Admin.
+- **CompressedManifestStaticFilesStorage**: Aset CSS/JS dikompresi (Gzip/Brotli) dan diberi hash cache-busting melalui WhiteNoise.
+- **Zero-Blocking Animations**: Mengganti CDN eksternal AOS dengan transisi CSS ringan + `IntersectionObserver` (`prefers-reduced-motion` compliant) di `static/js/portfolio.js`.
+
+### 2. Security & OWASP Hardening
+- **Strict HTTP Security Headers**: `Content-Security-Policy` (tanpa `'unsafe-inline'` pada `script-src` publik), `Permissions-Policy`, `HSTS`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, dan `Referrer-Policy: same-origin`.
+- **Serverless-Safe Rate Limiting**: Pembatasan laju pengiriman form kontak (`5/h`) menggunakan parsing IP `X-Forwarded-For` yang aman dan respons **RFC 7807 `429 Too Many Requests`**.
+- **Boundary & Upload Validation**: Validasi ukuran file upload, larangan file `.svg` mentah di `Skill.icon`, proteksi honeypot, dan batas panjang karakter pada `ContactForm`.
+
+### 3. Clean Backend, Publications & Versioned REST API (RFC 7807)
+- Pemisahan tanggung jawab melalui `portfolio/selectors.py`, `portfolio/services/`, dan `portfolio/api.py`.
+- Model `Publication` terintegrasi untuk publikasi peer-reviewed (*Jurnal KomtekInfo*, terindeks SINTA 3 & Crossref DOI) lengkap dengan JSON-LD `ScholarlyArticle`.
+- Routing kanonik `/projects/<slug:slug>/` dengan redirect `301` dari URL lama `/projects/<int:pk>/`.
+- Endpoint API publik:
+  - `GET /api/v1/health/` — Healthcheck aplikasi & konektivitas database
+  - `GET /api/v1/csrf/` — Lazy CSRF token endpoint
+  - `GET /api/v1/profile/` — Ringkasan profil publik & statistik
+  - `GET /api/v1/projects/` — Filter (`?featured=`, `?category=`, `?q=`) & pagination (`?limit=`, `?offset=`)
+  - `GET /api/v1/projects/<slug>/` — Detail proyek JSON
+  - `GET /api/v1/publications/` — Daftar publikasi ilmiah terverifikasi
 
 ---
 
-## 🚀 Cara Menjalankan di Lokal (Local Development)
+## Menjalankan di Lokal
 
-1. **Clone repository ini:**
+1. **Clone & masuk ke direktori:**
    ```bash
-   git clone https://github.com/username/portofolio-maheza-novrayuda.git
+   git clone https://github.com/MAHEZANOVRAYUDA/portofolio-maheza-novrayuda.git
    cd portofolio-maheza-novrayuda
    ```
 
-2. **Buat Virtual Environment & Install Dependencies:**
+2. **Install dependencies Python & Node (Tailwind v4):**
    ```bash
    python -m venv .venv
-   source .venv/bin/activate  # Untuk Windows: .venv\Scripts\activate
+   # Windows: .venv\Scripts\activate
    pip install -r requirements.txt
+   npm ci --omit=dev
+   npm run build:css
    ```
 
-3. **Atur Environment Variables:**
-   Buat file `.env` di root direktori berdasarkan `.env.example`:
-   ```ini
-   SECRET_KEY=your_secret_key
-   DEBUG=True
-   DATABASE_URL=sqlite:///db.sqlite3
-   CLOUDINARY_URL=cloudinary://API_KEY:API_SECRET@CLOUD_NAME
-   ```
-
-4. **Migrasi Database & Buat Superuser:**
+3. **Konfigurasi `.env`** (lihat `.env.example`), lalu jalankan migrasi & seed data idempoten:
    ```bash
    python manage.py migrate
-   python manage.py createsuperuser
+   python manage.py seed_profile
    ```
 
-5. **Jalankan Server:**
+4. **Jalankan pengujian & server lokal:**
    ```bash
+   python manage.py test
    python manage.py runserver
    ```
-   Akses `http://127.0.0.1:8000/` di browser Anda. Untuk login admin, buka `http://127.0.0.1:8000/admin/`.
-
----
-
-## ☁️ Deployment (Vercel)
-
-Proyek ini telah dikonfigurasi secara optimal untuk di-deploy ke **Vercel** menggunakan `vercel.json` dan skrip `build_files.sh`.
-
-Setiap kali ada kode yang di-*push* atau di-*merge* ke branch `main` di GitHub, Vercel akan otomatis melakukan proses *build*, kompresi WhiteNoise, dan menerbitkannya secara live ke publik!
-
----
-
-*Desain dan Rekayasa Sistem oleh [Maheza Novrayuda](https://mahezanovrayuda.com)*.

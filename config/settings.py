@@ -1,5 +1,4 @@
 import mimetypes
-import os
 import sys
 from pathlib import Path
 from decouple import config
@@ -127,7 +126,6 @@ STATICFILES_DIRS = [
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
-import os
 _cloudinary_url = config('CLOUDINARY_URL', default='')
 if _cloudinary_url.startswith('cloudinary://'):
     _creds = _cloudinary_url.replace('cloudinary://', '')
